@@ -1,0 +1,20 @@
+<Window x:Class="TimeTracker.DeleteDatabaseDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Datenbank endgültig löschen" Width="500" SizeToContent="Height" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Language="de-DE">
+    <StackPanel Margin="18">
+        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap"
+                   Text="Diese Aktion kann nicht rückgängig gemacht werden." />
+        <TextBlock TextWrapping="Wrap" Margin="0,8,0,0"
+                   Text="Alle Arbeitszeiten, Tagesnotizen, die Report-Historie und der in der Datenbank gespeicherte Dunkelmodus werden gelöscht. Sichere die Datenbank gegebenenfalls vorher." />
+        <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource Muted}"
+                   Text="Bereits exportierte CSV-Dateien und der Windows-Autostart bleiben unverändert. TimeTracker wird danach beendet und legt beim nächsten Start eine leere Datenbank an." />
+        <Label Content="Tippe LÖSCHEN zur Bestätigung:" Target="{Binding ElementName=ConfirmationBox}" Margin="0,10,0,0" Padding="0,4" />
+        <TextBox x:Name="ConfirmationBox" TextChanged="Confirmation_Changed" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="CancelButton" Content="Abbrechen" IsCancel="True" IsDefault="True" Margin="0,0,8,0" />
+            <Button x:Name="DeleteButton" Content="Endgültig löschen" IsEnabled="False" Click="Delete_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

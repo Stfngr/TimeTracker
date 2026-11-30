@@ -37,6 +37,7 @@ Starte `TimeTracker.exe` im erzeugten `publish`-Ordner. Wenn du den Ordner nach 
 - Das **Schließen** des Fensters blendet es aus; das **Uhrsymbol** im Windows-Infobereich öffnet es wieder. Über **Beenden** im Kontextmenü des Symbols oder beim regulären Herunterfahren stoppt eine laufende Erfassung. Nach einem Absturz kann eine noch offene Sitzung manuell abgeschlossen oder verworfen werden.
 - Unter **Einstellungen → Dunkelmodus aktivieren** wechselst du zwischen heller und dunkler Darstellung. Die Auswahl wird beim Speichern sofort übernommen und bleibt nach einem Neustart erhalten.
 - **Mit Windows starten** ist standardmäßig aus und lässt sich in den Einstellungen aktivieren. Der Autostart führt in den Infobereich und beginnt keine Erfassung.
+- Unter **Einstellungen → Datenverwaltung → Datenbank löschen…** kannst du alle Arbeitszeiten, Tagesnotizen, die Report-Historie und den gespeicherten Dunkelmodus entfernen. Stoppe zuerst die Erfassung und bestätige mit `LÖSCHEN`. Diese Aktion lässt sich nicht rückgängig machen. TimeTracker beendet sich und legt beim nächsten Start eine leere Datenbank an. CSV-Exporte und die Windows-Autostart-Einstellung bleiben unverändert.
 
 ## Tests und Releases
 

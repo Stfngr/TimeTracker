@@ -35,7 +35,7 @@ public partial class OptionsDialog : Window
         ModeBox.SelectedIndex = (int)ReportMode.Month;
     }
 
-    public OptionsDialog(bool startupEnabled, bool darkModeEnabled)
+    public OptionsDialog(bool startupEnabled, bool darkModeEnabled, bool isTracking = false)
     {
         InitializeComponent();
         _settings = true;
@@ -44,6 +44,9 @@ public partial class OptionsDialog : Window
         SettingsOptions.Visibility = Visibility.Visible;
         StartupBox.IsChecked = startupEnabled;
         DarkModeBox.IsChecked = darkModeEnabled;
+        DeleteDatabaseButton.IsEnabled = !isTracking;
+        if (isTracking)
+            DeleteDatabaseHint.Text = "Stoppe zuerst die laufende Zeiterfassung, um die Datenbank löschen zu können.";
         AcceptButton.Content = "Speichern";
     }
 
@@ -51,6 +54,20 @@ public partial class OptionsDialog : Window
     public bool IncludeNotes => IncludeNotesBox.IsChecked == true;
     public bool StartupEnabled => StartupBox.IsChecked == true;
     public bool DarkModeEnabled => DarkModeBox.IsChecked == true;
+    public bool DeleteDatabaseRequested { get; private set; }
+
+    private void DeleteDatabase_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_settings || !DeleteDatabaseButton.IsEnabled)
+            return;
+
+        var confirmation = new DeleteDatabaseDialog { Owner = this };
+        if (confirmation.ShowDialog() != true)
+            return;
+
+        DeleteDatabaseRequested = true;
+        DialogResult = true;
+    }
 
     private void Period_Changed(object sender, SelectionChangedEventArgs e)
     {

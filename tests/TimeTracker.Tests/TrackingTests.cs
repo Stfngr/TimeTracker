@@ -156,6 +156,60 @@ public sealed class TrackingTests : IDisposable
         Assert.Equal(new[] { latest, first }, reopened.ReportExports());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeleteDatabaseRemovesOnlyTheDatabaseAndReopeningStartsEmpty(bool useWal)
+    {
+        var path = Path.Combine(_folder, "test.sqlite");
+        var export = Path.Combine(_folder, "report.csv");
+        var backup = Path.Combine(_folder, "backup.sqlite");
+        var store = Open();
+        if (useWal)
+        {
+            using var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False");
+            db.Open();
+            using var mode = db.CreateCommand();
+            mode.CommandText = "PRAGMA journal_mode = WAL";
+            Assert.Equal("wal", mode.ExecuteScalar());
+        }
+        store.Save(null, At(8), At(9), new DailyNote(Day, "Tagesnotiz"));
+        store.SetDarkMode(true);
+        store.RecordReport(new ReportExport(new ReportPeriod(Day, Day), At(10), Day));
+        File.WriteAllText(export, "CSV-Export");
+        File.WriteAllText(backup, "Sicherung");
+
+        store.DeleteDatabase();
+
+        Assert.False(File.Exists(path));
+        Assert.False(File.Exists(path + "-wal"));
+        Assert.False(File.Exists(path + "-shm"));
+        Assert.False(File.Exists(path + "-journal"));
+        Assert.Equal("CSV-Export", File.ReadAllText(export));
+        Assert.Equal("Sicherung", File.ReadAllText(backup));
+        var empty = Open();
+        Assert.Empty(empty.Sessions(At(0), At(0).AddDays(1)));
+        Assert.Empty(empty.Notes(Day, Day));
+        Assert.Empty(empty.ReportExports());
+        Assert.False(empty.DarkModeEnabled());
+    }
+
+    [Fact]
+    public void DeleteDatabaseDoesNotRemoveAnInUseDatabase()
+    {
+        var store = Open();
+        store.SaveNote(Day, "Unverändert");
+        var path = Path.Combine(_folder, "test.sqlite");
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            db.Open();
+            using var transaction = db.BeginTransaction();
+            Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => store.DeleteDatabase());
+        }
+        Assert.True(File.Exists(path));
+        Assert.Equal("Unverändert", store.Notes(Day, Day)[Day]);
+    }
+
     private TimeStore Open() => new(Path.Combine(_folder, "test.sqlite"));
     private static DateTimeOffset At(int hour, int minute = 0) => new(Day.ToDateTime(new TimeOnly(hour, minute)), TimeSpan.Zero);
 

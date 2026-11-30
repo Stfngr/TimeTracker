@@ -42,6 +42,14 @@
             <CheckBox x:Name="StartupBox" Content="Mit Windows starten" />
             <TextBlock Text="TimeTracker startet im Infobereich. Die Zeiterfassung beginnt erst, wenn du Start drückst."
                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="Datenverwaltung" FontWeight="SemiBold" Foreground="{DynamicResource ErrorInk}" />
+                    <TextBlock x:Name="DeleteDatabaseHint" Text="Löscht die lokal gespeicherte Datenbank unwiderruflich."
+                               TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,4,0,8" />
+                    <Button x:Name="DeleteDatabaseButton" Content="Datenbank löschen…" HorizontalAlignment="Left" Click="DeleteDatabase_Click" />
+                </StackPanel>
+            </Border>
         </StackPanel>
         <TextBlock x:Name="Error" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">

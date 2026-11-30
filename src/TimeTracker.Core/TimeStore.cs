@@ -7,11 +7,13 @@ public sealed record DailyNote(DateOnly Day, string Text);
 
 public sealed class TimeStore
 {
+    private readonly string _databasePath;
     private readonly string _connectionString;
 
     public TimeStore(string path)
     {
-        _connectionString = new SqliteConnectionStringBuilder { DataSource = path, DefaultTimeout = 2 }.ToString();
+        _databasePath = Path.GetFullPath(path);
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = _databasePath, DefaultTimeout = 2 }.ToString();
         using var db = Connect();
         using var command = Command(db, null, """
             CREATE TABLE IF NOT EXISTS sessions (
@@ -34,6 +36,36 @@ public sealed class TimeStore
             );
             """);
         command.ExecuteNonQuery();
+    }
+
+    public void DeleteDatabase()
+    {
+        using (var pooled = new SqliteConnection(_connectionString))
+            SqliteConnection.ClearPool(pooled);
+
+        var maintenance = new SqliteConnectionStringBuilder(_connectionString)
+        {
+            Mode = SqliteOpenMode.ReadWrite,
+            Pooling = false,
+        };
+        using (var db = new SqliteConnection(maintenance.ToString()))
+        {
+            db.Open();
+            // Let SQLite resolve journals and consolidate any WAL instead of unlinking them separately.
+            using var journal = Command(db, null, "PRAGMA journal_mode = DELETE");
+            if (journal.ExecuteScalar() is not "delete")
+                throw new IOException("Die Datenbank ist noch in Benutzung. Schließe andere Programme, die darauf zugreifen.");
+            using var exclusive = Command(db, null, "BEGIN EXCLUSIVE; ROLLBACK;");
+            exclusive.ExecuteNonQuery();
+        }
+
+        foreach (var suffix in new[] { "-journal", "-wal", "-shm" })
+        {
+            try { File.GetAttributes(_databasePath + suffix); }
+            catch (FileNotFoundException) { continue; }
+            throw new IOException("Eine SQLite-Begleitdatei ist noch vorhanden. Die Datenbank wurde nicht gelöscht.");
+        }
+        File.Delete(_databasePath);
     }
 
     public bool DarkModeEnabled()

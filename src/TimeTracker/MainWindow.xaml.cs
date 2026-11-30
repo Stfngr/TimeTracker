@@ -69,16 +69,24 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
-    public bool TryQuit() => Guard(() =>
+    public bool TryQuit() => _quitting || Guard(() =>
     {
         StopRunning();
         FlushNotes();
+        PrepareForShutdown();
+    });
+
+    private void PrepareForShutdown()
+    {
         _quitting = true;
         _timer.Stop();
-    });
+    }
 
     public void EndWindowsSession()
     {
+        if (_quitting)
+            return;
+
         try
         {
             StopRunning();
@@ -330,9 +338,20 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
         var darkMode = _store.DarkModeEnabled();
-        var dialog = new OptionsDialog(WindowsStartup.Enabled, darkMode) { Owner = this };
-        if (dialog.ShowDialog() != true)
+        var dialog = new OptionsDialog(WindowsStartup.Enabled, darkMode, _running is not null) { Owner = this };
+        if (dialog.ShowDialog() != true || _quitting)
             return;
+
+        if (dialog.DeleteDatabaseRequested)
+        {
+            if (_running is not null)
+                throw new InvalidOperationException("Stoppe zuerst die laufende Zeiterfassung.");
+            _store.DeleteDatabase();
+            _unsavedNotes.Clear();
+            PrepareForShutdown();
+            Application.Current.Shutdown();
+            return;
+        }
 
         WindowsStartup.Set(dialog.StartupEnabled);
         if (dialog.DarkModeEnabled != darkMode)
