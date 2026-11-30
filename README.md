@@ -1,0 +1,62 @@
+# TimeTracker
+
+Eine kleine Windows-App für die lokale Arbeitszeiterfassung. Sie verwendet WPF und SQLite; es ist kein Konto oder Server erforderlich.
+
+## Installieren und aktualisieren
+
+1. Öffne [GitHub Releases](https://github.com/Stfngr/TimeTracker/releases) und lade `TimeTracker-Setup-<Version>-win-x64.exe` aus den Release-Dateien herunter. Für dieses private Repository brauchst du Zugriff über GitHub.
+2. Starte den Installer. Die App wird für deinen Benutzer installiert und ist danach im Windows-Startmenü verfügbar. Der Installer enthält .NET; eine separate Laufzeit und Administratorrechte sind nicht nötig. Unterstützt werden Windows 10 22H2 und Windows 11 (x64). Der Installer ist nicht signiert; Windows kann deshalb eine SmartScreen-Warnung zeigen.
+3. Für ein Update beende TimeTracker über **Uhrsymbol → Beenden** und starte den neueren Installer. Die bisherige Installation wird aktualisiert; eine Deinstallation ist nicht nötig.
+
+**Deine Daten bleiben erhalten.** Die SQLite-Datenbank liegt unter `%LOCALAPPDATA%\TimeTracker\arbeitszeit.sqlite`, unabhängig vom Programmordner `%LOCALAPPDATA%\Programs\TimeTracker`. Installation, Update und Deinstallation ersetzen oder löschen die Datenbank nicht. Das gilt auch beim Umstieg von der losen `.exe`. Schließe TimeTracker vollständig, bevor du die Datei für eine Sicherung kopierst.
+
+## Lokal entwickeln
+
+Voraussetzung: Windows und das .NET-10-SDK. Im Projektordner:
+
+```powershell
+dotnet run --project src/TimeTracker
+```
+
+Für eine ausführbare x64-Version inklusive .NET-Laufzeit:
+
+```powershell
+dotnet publish src/TimeTracker -c Release -r win-x64 --self-contained
+```
+
+Starte `TimeTracker.exe` im erzeugten `publish`-Ordner. Wenn du den Ordner nach dem Aktivieren des Windows-Autostarts verschiebst, speichere die Autostart-Einstellung am neuen Ort erneut.
+
+## Bedienung
+
+- **Start** und **Stopp** erfassen einen Arbeitsblock. Für eine Pause stoppe die Erfassung und starte anschließend einen neuen Block.
+- In der **Tagesübersicht** kannst du Arbeitsblöcke nachtragen, korrigieren oder löschen. Wähle Datumswerte über das Kalendersymbol und Uhrzeiten über die Listen für Stunde und Minute. Für einen Block über Mitternacht kannst du ein anderes Enddatum auswählen. Für Summen zählt der jeweilige Teil des Blocks pro Kalendertag.
+- Die **Tagesnotiz** gehört zum Kalendertag, nicht zu einem einzelnen Block. In der Tagesübersicht wird sie beim Schreiben gespeichert. Beim Nachtragen oder Bearbeiten kannst du die Notiz des Startdatums zusammen mit dem Arbeitsblock speichern.
+- Der **CSV-Report** bietet einen auswählbaren Monat, einen freien Zeitraum oder **Seit letztem Report**. Die letzte erfolgreiche Ausgabe wird mit Datum und Zeitraum angezeigt. Die automatische Auswahl beginnt beim ersten noch nicht vollständig exportierten Tag. Heute zählt erst als vollständig exportiert, wenn der Tag in einem später erstellten Report enthalten ist.
+- Der Report enthält eine Zeile pro Tag mit `HH:mm` und Dezimalstunden, z. B. `07:45` und `7,75`. Eine laufende Erfassung wird bis zum Exportzeitpunkt mitgezählt. Tagesnotizen werden nur auf Wunsch exportiert.
+- Der Timer zeigt volle Minuten und einen grünen Status, solange die Erfassung läuft. Beim Stopp wird die Anzeige auf die nächste volle Minute gerundet (ab 30 Sekunden aufwärts); die exakten Zeiten bleiben gespeichert.
+- Das **Schließen** des Fensters blendet es aus; das **Uhrsymbol** im Windows-Infobereich öffnet es wieder. Über **Beenden** im Kontextmenü des Symbols oder beim regulären Herunterfahren stoppt eine laufende Erfassung. Nach einem Absturz kann eine noch offene Sitzung manuell abgeschlossen oder verworfen werden.
+- Unter **Einstellungen → Dunkelmodus aktivieren** wechselst du zwischen heller und dunkler Darstellung. Die Auswahl wird beim Speichern sofort übernommen und bleibt nach einem Neustart erhalten.
+- **Mit Windows starten** ist standardmäßig aus und lässt sich in den Einstellungen aktivieren. Der Autostart führt in den Infobereich und beginnt keine Erfassung.
+
+## Tests und Releases
+
+```powershell
+dotnet test TimeTracker.slnx -c Release
+```
+
+Um eine Version zu veröffentlichen, markiere den gewünschten Commit auf `main` mit einem neuen Tag:
+
+```powershell
+git tag -a v1.0.0 -m "TimeTracker 1.0.0"
+git push origin v1.0.0
+```
+
+Der Workflow [Windows release](.github/workflows/release.yml) startet beim Push eines Tags im Format `vMAJOR.MINOR.PATCH`. Er führt die Tests aus, veröffentlicht die App für `win-x64` inklusive .NET-Laufzeit, baut den Installer mit der Version aus dem Tag und lädt Installer und SHA-256-Prüfsumme zum passenden GitHub Release hoch. Ein normaler Push auf `main` veröffentlicht nichts. Verwende für eine neue Veröffentlichung einen neuen Tag.
+
+Mit lokal installiertem **Inno Setup 6** kannst du den Installer auch ohne GitHub bauen:
+
+```powershell
+./scripts/Build-Installer.ps1 -Version 1.0.0
+```
+
+Falls `ISCC.exe` nicht im Standardpfad liegt, gib ihn mit `-CompilerPath` an. Installer und Prüfsumme landen unter `artifacts/installer/`.

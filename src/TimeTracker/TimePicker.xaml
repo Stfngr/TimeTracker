@@ -1,0 +1,17 @@
+<UserControl x:Class="TimeTracker.TimePicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ComboBox x:Name="HoursBox" IsEditable="False" VerticalContentAlignment="Center" MaxDropDownHeight="250"
+                  AutomationProperties.Name="Stunde" />
+        <TextBlock Grid.Column="1" Text=":" VerticalAlignment="Center" Margin="5,0" />
+        <ComboBox Grid.Column="2" x:Name="MinutesBox" IsEditable="False" VerticalContentAlignment="Center" MaxDropDownHeight="250"
+                  AutomationProperties.Name="Minute" />
+    </Grid>
+</UserControl>

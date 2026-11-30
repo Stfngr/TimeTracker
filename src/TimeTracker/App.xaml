@@ -1,0 +1,36 @@
+<Application x:Class="TimeTracker.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <Style x:Key="WindowOverrides" TargetType="Window">
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource WindowBackground}" />
+        </Style>
+        <Style x:Key="ActionControlSize" TargetType="Control">
+            <Setter Property="Width" Value="156" />
+            <Setter Property="Height" Value="34" />
+        </Style>
+        <Style x:Key="ButtonOverrides" TargetType="Button" BasedOn="{StaticResource ActionControlSize}">
+            <Setter Property="Padding" Value="10,4" />
+        </Style>
+        <Style x:Key="TextBoxOverrides" TargetType="TextBox">
+            <Setter Property="Padding" Value="5,3" />
+        </Style>
+        <Style x:Key="DatePickerOverrides" TargetType="DatePicker" BasedOn="{StaticResource ActionControlSize}">
+            <Setter Property="DisplayDateStart" Value="1900-01-01" />
+        </Style>
+        <Style x:Key="CalendarTextOverrides" TargetType="DatePickerTextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,242 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+
+namespace TimeTracker.Core;
+
+public sealed record DailyNote(DateOnly Day, string Text);
+
+public sealed class TimeStore
+{
+    private readonly string _connectionString;
+
+    public TimeStore(string path)
+    {
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = path, DefaultTimeout = 2 }.ToString();
+        using var db = Connect();
+        using var command = Command(db, null, """
+            CREATE TABLE IF NOT EXISTS sessions (
+                id INTEGER PRIMARY KEY,
+                start_utc INTEGER NOT NULL,
+                end_utc INTEGER,
+                CHECK (end_utc IS NULL OR end_utc > start_utc)
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS single_open_session ON sessions ((1)) WHERE end_utc IS NULL;
+            CREATE INDEX IF NOT EXISTS sessions_start ON sessions (start_utc);
+            CREATE TABLE IF NOT EXISTS daily_notes (day TEXT PRIMARY KEY, note TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS report_exports (
+                id INTEGER PRIMARY KEY,
+                from_day TEXT NOT NULL,
+                through_day TEXT NOT NULL,
+                created_utc INTEGER NOT NULL,
+                snapshot_day TEXT NOT NULL,
+                CHECK (from_day <= through_day AND through_day <= snapshot_day)
+            );
+            """);
+        command.ExecuteNonQuery();
+    }
+
+    public bool DarkModeEnabled()
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "SELECT value FROM app_settings WHERE key = 'dark_mode'");
+        return command.ExecuteScalar() is "1";
+    }
+
+    public void SetDarkMode(bool enabled)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, """
+            INSERT INTO app_settings (key, value) VALUES ('dark_mode', $value)
+            ON CONFLICT (key) DO UPDATE SET value = excluded.value
+            """, ("$value", enabled ? "1" : "0"));
+        command.ExecuteNonQuery();
+    }
+
+    public WorkSession? OpenSession()
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "SELECT id, start_utc, end_utc FROM sessions WHERE end_utc IS NULL");
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadSession(reader) : null;
+    }
+
+    public IReadOnlyList<WorkSession> Sessions(DateTimeOffset from, DateTimeOffset until)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, """
+            SELECT id, start_utc, end_utc FROM sessions
+            WHERE start_utc < $until AND (end_utc IS NULL OR end_utc > $from)
+            ORDER BY start_utc
+            """, ("$from", from.ToUnixTimeSeconds()), ("$until", until.ToUnixTimeSeconds()));
+        using var reader = command.ExecuteReader();
+        var sessions = new List<WorkSession>();
+        while (reader.Read())
+            sessions.Add(ReadSession(reader));
+        return sessions;
+    }
+
+    public WorkSession Start(DateTimeOffset now)
+    {
+        var start = now.ToUnixTimeSeconds();
+        using var db = Connect();
+        using var tx = db.BeginTransaction();
+        CheckOverlap(db, tx, 0, start, null);
+        using var command = Command(db, tx, """
+            INSERT INTO sessions (start_utc) VALUES ($start) RETURNING id
+            """, ("$start", start));
+        var id = (long)command.ExecuteScalar()!;
+        tx.Commit();
+        return new WorkSession(id, DateTimeOffset.FromUnixTimeSeconds(start), null);
+    }
+
+    public void Stop(WorkSession session, DateTimeOffset now)
+    {
+        var start = session.Start.ToUnixTimeSeconds();
+        var end = now.ToUnixTimeSeconds();
+        if (end < start)
+            throw new ArgumentException("Die Systemzeit liegt vor dem erfassten Start. Bitte korrigiere die Endzeit manuell.");
+        if (start == end)
+        {
+            Delete(session.Id);
+            return;
+        }
+        Save(session.Id, session.Start, now);
+    }
+
+    public void Save(long? id, DateTimeOffset startTime, DateTimeOffset endTime, DailyNote? note = null)
+    {
+        var start = startTime.ToUnixTimeSeconds();
+        var end = endTime.ToUnixTimeSeconds();
+        if (end <= start)
+            throw new ArgumentException("Das Ende muss nach dem Start liegen.");
+
+        using var db = Connect();
+        using var tx = db.BeginTransaction();
+        CheckOverlap(db, tx, id ?? 0, start, end);
+        using var command = id is null
+            ? Command(db, tx, "INSERT INTO sessions (start_utc, end_utc) VALUES ($start, $end)", ("$start", start), ("$end", end))
+            : Command(db, tx, "UPDATE sessions SET start_utc = $start, end_utc = $end WHERE id = $id", ("$start", start), ("$end", end), ("$id", id));
+        if (command.ExecuteNonQuery() != 1)
+            throw new InvalidOperationException("Der Arbeitsblock existiert nicht mehr.");
+        if (note is not null)
+            SaveNote(db, tx, note.Day, note.Text);
+        tx.Commit();
+    }
+
+    public void Delete(long id)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "DELETE FROM sessions WHERE id = $id", ("$id", id));
+        command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyDictionary<DateOnly, string> Notes(DateOnly from, DateOnly through)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "SELECT day, note FROM daily_notes WHERE day BETWEEN $from AND $through",
+            ("$from", DayKey(from)), ("$through", DayKey(through)));
+        using var reader = command.ExecuteReader();
+        var notes = new Dictionary<DateOnly, string>();
+        while (reader.Read())
+            notes.Add(ParseDay(reader.GetString(0)), reader.GetString(1));
+        return notes;
+    }
+
+    public void SaveNote(DateOnly day, string note)
+    {
+        using var db = Connect();
+        SaveNote(db, null, day, note);
+    }
+
+    private static void SaveNote(SqliteConnection db, SqliteTransaction? tx, DateOnly day, string note)
+    {
+        using var command = string.IsNullOrWhiteSpace(note)
+            ? Command(db, tx, "DELETE FROM daily_notes WHERE day = $day", ("$day", DayKey(day)))
+            : Command(db, tx, """
+                INSERT INTO daily_notes (day, note) VALUES ($day, $note)
+                ON CONFLICT (day) DO UPDATE SET note = excluded.note
+                """, ("$day", DayKey(day)), ("$note", note));
+        command.ExecuteNonQuery();
+    }
+
+    public DateOnly? FirstRecordedDay(WorkCalendar calendar)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "SELECT (SELECT MIN(start_utc) FROM sessions), (SELECT MIN(day) FROM daily_notes)");
+        using var reader = command.ExecuteReader();
+        reader.Read();
+        DateOnly? sessionDay = reader.IsDBNull(0) ? null : calendar.DayOf(DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(0)));
+        DateOnly? noteDay = reader.IsDBNull(1) ? null : ParseDay(reader.GetString(1));
+        return noteDay is { } note && (sessionDay is null || note < sessionDay.Value) ? noteDay : sessionDay;
+    }
+
+    public IReadOnlyList<ReportExport> ReportExports()
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "SELECT from_day, through_day, created_utc, snapshot_day FROM report_exports ORDER BY id DESC");
+        using var reader = command.ExecuteReader();
+        var exports = new List<ReportExport>();
+        while (reader.Read())
+        {
+            var period = new ReportPeriod(ParseDay(reader.GetString(0)), ParseDay(reader.GetString(1)));
+            exports.Add(new ReportExport(period, DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(2)), ParseDay(reader.GetString(3))));
+        }
+        return exports;
+    }
+
+    public void RecordReport(ReportExport export)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, """
+            INSERT INTO report_exports (from_day, through_day, created_utc, snapshot_day)
+            VALUES ($from, $through, $created, $snapshot)
+            """, ("$from", DayKey(export.Period.From)), ("$through", DayKey(export.Period.Through)),
+            ("$created", export.CreatedAt.ToUnixTimeSeconds()), ("$snapshot", DayKey(export.SnapshotDay)));
+        command.ExecuteNonQuery();
+    }
+
+    private static DateOnly ParseDay(string day) => DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static void CheckOverlap(SqliteConnection db, SqliteTransaction tx, long exceptId, long start, long? end)
+    {
+        using var command = Command(db, tx, """
+            SELECT 1 FROM sessions WHERE id <> $id
+              AND ($end IS NULL OR start_utc < $end)
+              AND (end_utc IS NULL OR end_utc > $start) LIMIT 1
+            """, ("$id", exceptId), ("$start", start), ("$end", end));
+        if (command.ExecuteScalar() is not null)
+            throw new ArgumentException("Der Arbeitsblock überschneidet sich mit einem anderen Block.");
+    }
+
+    private SqliteConnection Connect()
+    {
+        var db = new SqliteConnection(_connectionString);
+        try
+        {
+            db.Open();
+            return db;
+        }
+        catch
+        {
+            db.Dispose();
+            throw;
+        }
+    }
+
+    private static SqliteCommand Command(SqliteConnection db, SqliteTransaction? tx, string text, params (string Key, object? Value)[] args)
+    {
+        var command = db.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = text;
+        foreach (var (key, value) in args)
+            command.Parameters.AddWithValue(key, value ?? DBNull.Value);
+        return command;
+    }
+
+    private static WorkSession ReadSession(SqliteDataReader reader) => new(reader.GetInt64(0),
+        DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(1)),
+        reader.IsDBNull(2) ? null : DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(2)));
+
+    private static string DayKey(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

@@ -1,0 +1,20 @@
+# .NET and Visual Studio
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+
+# Packaged releases
+/artifacts/
+
+# Local work times, database sidecars, and exported reports
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.db3
+*.db3-*
+*.csv
