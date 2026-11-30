@@ -84,6 +84,7 @@
                     <RowDefinition Height="*" MinHeight="61" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" MinHeight="54" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Margin="0,0,0,6">
                     <DockPanel>
@@ -107,14 +108,26 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Start" Binding="{Binding Start}" Width="*" />
                         <DataGridTextColumn Header="Ende" Binding="{Binding End}" Width="*" />
+                        <DataGridTextColumn Header="Notiz" Binding="{Binding NotePreview}" Width="2*">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding Note}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
                 <DockPanel Grid.Row="2" Margin="0,12,0,4">
                     <TextBlock x:Name="NoteStatus" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
-                    <Label Content="Tagesnotiz" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" />
+                    <Label Content="Notiz zum laufenden Arbeitsblock" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" />
                 </DockPanel>
                 <TextBox Grid.Row="3" x:Name="NoteBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
-                         VerticalScrollBarVisibility="Auto" TextChanged="Note_Changed" AutomationProperties.Name="Tagesnotiz" />
+                         VerticalScrollBarVisibility="Auto" TextChanged="Note_Changed" AutomationProperties.Name="Notiz zum laufenden Arbeitsblock" />
+                <Expander Grid.Row="4" x:Name="LegacyNotePanel" Header="Alte Tagesnotiz" Visibility="Collapsed" Margin="0,8,0,0">
+                    <TextBox x:Name="LegacyNoteBox" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="54" VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Alte Tagesnotiz" />
+                </Expander>
             </Grid>
         </Border>
         <TextBlock Grid.Row="3" Margin="1,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"

@@ -35,7 +35,7 @@
             <TextBlock x:Name="PeriodPreview" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0" />
             <TextBlock x:Name="ProvisionalNotice" Text="Heute ist vorläufig und wird erneut vorgeschlagen, bis der Tag abgeschlossen exportiert wurde."
                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <CheckBox x:Name="IncludeNotesBox" Content="Tagesnotizen einschließen" Margin="0,12,0,0" />
+            <CheckBox x:Name="IncludeNotesBox" Content="Notizen einschließen" Margin="0,12,0,0" />
         </StackPanel>
         <StackPanel x:Name="SettingsOptions" Visibility="Collapsed">
             <CheckBox x:Name="DarkModeBox" Content="Dunkelmodus aktivieren" Margin="0,0,0,14" />

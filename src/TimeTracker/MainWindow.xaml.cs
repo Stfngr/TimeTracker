@@ -19,7 +19,6 @@ public partial class MainWindow : Window
     private readonly TimeStore _store;
     private readonly WorkCalendar _calendar;
     private readonly DispatcherTimer _timer;
-    private readonly Dictionary<DateOnly, string> _unsavedNotes = [];
     private WorkSession? _running;
     private WorkSession? _recovery;
     private TimeSpan? _lastElapsed;
@@ -27,7 +26,7 @@ public partial class MainWindow : Window
     private DateOnly _selectedDay;
     private IReadOnlyList<WorkSession> _todaySessions = [];
     private IReadOnlyList<WorkSession> _selectedSessions = [];
-    private bool _loadingNote;
+    private bool _noteDraftFailed;
     private bool _quitting;
 
     public MainWindow(TimeStore store, WorkCalendar calendar)
@@ -63,8 +62,7 @@ public partial class MainWindow : Window
         if (!_quitting)
         {
             e.Cancel = true;
-            if (Guard(FlushNotes))
-                Hide();
+            Hide();
         }
         base.OnClosing(e);
     }
@@ -72,7 +70,6 @@ public partial class MainWindow : Window
     public bool TryQuit() => _quitting || Guard(() =>
     {
         StopRunning();
-        FlushNotes();
         PrepareForShutdown();
     });
 
@@ -90,7 +87,6 @@ public partial class MainWindow : Window
         try
         {
             StopRunning();
-            FlushNotes();
         }
         catch (Exception ex) when (IsOperationError(ex))
         {
@@ -118,14 +114,16 @@ public partial class MainWindow : Window
         var now = DateTimeOffset.UtcNow;
         if (now.ToUnixTimeSeconds() < session.Start.ToUnixTimeSeconds())
         {
+            SaveNoteDraft(session.Id);
+            _recovery = session with { Note = NoteBox.Text };
             _running = null;
-            _recovery = session;
             Render(now);
             return;
         }
-        _store.Stop(session, now);
+        _store.Stop(session, now, NoteBox.Text);
         _lastElapsed = TimeSpan.FromSeconds(now.ToUnixTimeSeconds() - session.Start.ToUnixTimeSeconds());
         _running = null;
+        ResetNoteEditor();
         Render(now);
     }
 
@@ -162,18 +160,12 @@ public partial class MainWindow : Window
 
     private void LoadDay(DateOnly day)
     {
-        var notes = _store.Notes(day, day);
+        var legacyNote = _store.LegacyNotes(day, day).GetValueOrDefault(day) ?? "";
         var sessions = ReadDay(day);
         _selectedDay = day;
         _selectedSessions = sessions;
-        _loadingNote = true;
-        try
-        {
-            var hasDraft = _unsavedNotes.TryGetValue(day, out var draft);
-            NoteBox.Text = hasDraft ? draft! : notes.GetValueOrDefault(day) ?? "";
-            NoteStatus.Text = hasDraft ? "Nicht gespeichert" : "Wird automatisch gespeichert";
-        }
-        finally { _loadingNote = false; }
+        LegacyNoteBox.Text = legacyNote;
+        LegacyNotePanel.Visibility = legacyNote.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         UpdateGrid();
         Render(DateTimeOffset.UtcNow);
     }
@@ -217,6 +209,10 @@ public partial class MainWindow : Window
         DayTotal.Text = $"{dayHours} h  ·  {WorkCalendar.IndustrialHours(selectedTotal)} Industriestunden";
         StartButton.IsEnabled = _running is null && _recovery is null;
         StopButton.IsEnabled = _running is not null;
+        NoteBox.IsEnabled = _running is not null;
+        NoteStatus.Text = _running is null
+            ? (_recovery is null ? "Erfassung starten" : "Sitzung prüfen")
+            : (_noteDraftFailed ? "Entwurf nicht gespeichert" : "Wird mit Stopp gespeichert");
         RecoveryBanner.Visibility = _recovery is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -242,20 +238,20 @@ public partial class MainWindow : Window
 
     private void OpenEditor(WorkSession? session)
     {
-        FlushNotes();
         var dialog = new SessionDialog(_store, _calendar, _selectedDay, session) { Owner = this };
         if (dialog.ShowDialog() != true)
             return;
         if (session is { End: null })
+        {
             _recovery = null;
-        if (dialog.SavedNoteDay == _selectedDay)
-            LoadDay(_selectedDay);
+            ResetNoteEditor();
+        }
         RefreshSessions();
     }
 
     private void Delete_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedCompleted is { } selected && MessageBox.Show(this, "Diesen Arbeitsblock endgültig löschen? Die Tagesnotiz bleibt bestehen.",
+        if (SelectedCompleted is { } selected && MessageBox.Show(this, "Diesen Arbeitsblock und seine Notiz endgültig löschen?",
                 "Arbeitsblock löschen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
             Guard(() =>
             {
@@ -266,35 +262,34 @@ public partial class MainWindow : Window
 
     private void Note_Changed(object sender, TextChangedEventArgs e)
     {
-        if (_loadingNote || _selectedDay == default)
+        if (_running is not { } session)
             return;
-        _unsavedNotes[_selectedDay] = NoteBox.Text;
         try
         {
-            SaveDraft(_selectedDay);
-            NoteStatus.Text = "Gespeichert";
-            NoteStatus.ToolTip = null;
+            SaveNoteDraft(session.Id);
         }
-        catch (SqliteException ex)
+        catch (Exception ex) when (ex is SqliteException or InvalidOperationException)
         {
-            NoteStatus.Text = "Nicht gespeichert – wird erneut versucht";
+            _noteDraftFailed = true;
             NoteStatus.ToolTip = ex.Message;
         }
     }
 
-    private void SaveDraft(DateOnly day)
+    private void SaveNoteDraft(long sessionId)
     {
-        _store.SaveNote(day, _unsavedNotes[day]);
-        _unsavedNotes.Remove(day);
+        _store.SaveOpenNote(sessionId, NoteBox.Text);
+        ClearNoteError();
     }
 
-    private void FlushNotes()
+    private void ResetNoteEditor()
     {
-        if (_unsavedNotes.Count == 0)
-            return;
-        foreach (var day in _unsavedNotes.Keys.ToArray())
-            SaveDraft(day);
-        NoteStatus.Text = "Gespeichert";
+        NoteBox.Clear();
+        ClearNoteError();
+    }
+
+    private void ClearNoteError()
+    {
+        _noteDraftFailed = false;
         NoteStatus.ToolTip = null;
     }
 
@@ -316,12 +311,12 @@ public partial class MainWindow : Window
         };
         if (file.ShowDialog(this) != true)
             return;
-        if (options.IncludeNotes)
-            FlushNotes();
+        if (options.IncludeNotes && _noteDraftFailed && _running is { } running)
+            SaveNoteDraft(running.Id);
         var now = DateTimeOffset.UtcNow;
         var sessions = _store.Sessions(_calendar.StartOf(period.From), _calendar.StartOf(period.Through.AddDays(1)));
-        var notes = options.IncludeNotes ? _store.Notes(period.From, period.Through) : new Dictionary<DateOnly, string>();
-        CsvReport.Write(file.FileName, period.From, period.Through, options.IncludeNotes, _calendar, sessions, notes, now, _running?.Id);
+        var legacyNotes = options.IncludeNotes ? _store.LegacyNotes(period.From, period.Through) : new Dictionary<DateOnly, string>();
+        CsvReport.Write(file.FileName, period.From, period.Through, options.IncludeNotes, _calendar, sessions, legacyNotes, now, _running?.Id);
         try
         {
             _store.RecordReport(new ReportExport(period, now, _calendar.DayOf(now)));
@@ -347,7 +342,6 @@ public partial class MainWindow : Window
             if (_running is not null)
                 throw new InvalidOperationException("Stoppe zuerst die laufende Zeiterfassung.");
             _store.DeleteDatabase();
-            _unsavedNotes.Clear();
             PrepareForShutdown();
             Application.Current.Shutdown();
             return;
@@ -382,5 +376,9 @@ public partial class MainWindow : Window
     private static bool IsOperationError(Exception ex) =>
         ex is SqliteException or IOException or UnauthorizedAccessException or SecurityException or ArgumentException or InvalidOperationException;
 
-    private sealed record SessionRow(WorkSession Session, string Start, string End);
+    private sealed record SessionRow(WorkSession Session, string Start, string End)
+    {
+        public string Note => Session.End is not null ? Session.Note : "";
+        public string NotePreview => Note.Split(['\r', '\n'], 2)[0];
+    }
 }

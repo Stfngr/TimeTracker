@@ -3,8 +3,6 @@ using Microsoft.Data.Sqlite;
 
 namespace TimeTracker.Core;
 
-public sealed record DailyNote(DateOnly Day, string Text);
-
 public sealed class TimeStore
 {
     private readonly string _databasePath;
@@ -15,11 +13,13 @@ public sealed class TimeStore
         _databasePath = Path.GetFullPath(path);
         _connectionString = new SqliteConnectionStringBuilder { DataSource = _databasePath, DefaultTimeout = 2 }.ToString();
         using var db = Connect();
-        using var command = Command(db, null, """
+        using var tx = db.BeginTransaction();
+        using var command = Command(db, tx, """
             CREATE TABLE IF NOT EXISTS sessions (
                 id INTEGER PRIMARY KEY,
                 start_utc INTEGER NOT NULL,
                 end_utc INTEGER,
+                note TEXT NOT NULL DEFAULT '',
                 CHECK (end_utc IS NULL OR end_utc > start_utc)
             );
             CREATE UNIQUE INDEX IF NOT EXISTS single_open_session ON sessions ((1)) WHERE end_utc IS NULL;
@@ -36,6 +36,14 @@ public sealed class TimeStore
             );
             """);
         command.ExecuteNonQuery();
+
+        using var noteColumn = Command(db, tx, "SELECT 1 FROM pragma_table_info('sessions') WHERE name = 'note'");
+        if (noteColumn.ExecuteScalar() is null)
+        {
+            using var migration = Command(db, tx, "ALTER TABLE sessions ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+            migration.ExecuteNonQuery();
+        }
+        tx.Commit();
     }
 
     public void DeleteDatabase()
@@ -88,7 +96,7 @@ public sealed class TimeStore
     public WorkSession? OpenSession()
     {
         using var db = Connect();
-        using var command = Command(db, null, "SELECT id, start_utc, end_utc FROM sessions WHERE end_utc IS NULL");
+        using var command = Command(db, null, "SELECT id, start_utc, end_utc, note FROM sessions WHERE end_utc IS NULL");
         using var reader = command.ExecuteReader();
         return reader.Read() ? ReadSession(reader) : null;
     }
@@ -97,7 +105,7 @@ public sealed class TimeStore
     {
         using var db = Connect();
         using var command = Command(db, null, """
-            SELECT id, start_utc, end_utc FROM sessions
+            SELECT id, start_utc, end_utc, note FROM sessions
             WHERE start_utc < $until AND (end_utc IS NULL OR end_utc > $from)
             ORDER BY start_utc
             """, ("$from", from.ToUnixTimeSeconds()), ("$until", until.ToUnixTimeSeconds()));
@@ -122,7 +130,16 @@ public sealed class TimeStore
         return new WorkSession(id, DateTimeOffset.FromUnixTimeSeconds(start), null);
     }
 
-    public void Stop(WorkSession session, DateTimeOffset now)
+    public void SaveOpenNote(long id, string note)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "UPDATE sessions SET note = $note WHERE id = $id AND end_utc IS NULL",
+            ("$id", id), ("$note", note));
+        if (command.ExecuteNonQuery() != 1)
+            throw new InvalidOperationException("Der laufende Arbeitsblock existiert nicht mehr.");
+    }
+
+    public void Stop(WorkSession session, DateTimeOffset now, string note = "")
     {
         var start = session.Start.ToUnixTimeSeconds();
         var end = now.ToUnixTimeSeconds();
@@ -130,13 +147,15 @@ public sealed class TimeStore
             throw new ArgumentException("Die Systemzeit liegt vor dem erfassten Start. Bitte korrigiere die Endzeit manuell.");
         if (start == end)
         {
+            if (!string.IsNullOrWhiteSpace(note))
+                throw new ArgumentException("Ein Arbeitsblock mit Notiz muss mindestens eine Sekunde dauern. Bitte versuche es erneut.");
             Delete(session.Id);
             return;
         }
-        Save(session.Id, session.Start, now);
+        Save(session.Id, session.Start, now, note);
     }
 
-    public void Save(long? id, DateTimeOffset startTime, DateTimeOffset endTime, DailyNote? note = null)
+    public void Save(long? id, DateTimeOffset startTime, DateTimeOffset endTime, string note = "")
     {
         var start = startTime.ToUnixTimeSeconds();
         var end = endTime.ToUnixTimeSeconds();
@@ -146,13 +165,13 @@ public sealed class TimeStore
         using var db = Connect();
         using var tx = db.BeginTransaction();
         CheckOverlap(db, tx, id ?? 0, start, end);
+        var text = string.IsNullOrWhiteSpace(note) ? "" : note;
         using var command = id is null
-            ? Command(db, tx, "INSERT INTO sessions (start_utc, end_utc) VALUES ($start, $end)", ("$start", start), ("$end", end))
-            : Command(db, tx, "UPDATE sessions SET start_utc = $start, end_utc = $end WHERE id = $id", ("$start", start), ("$end", end), ("$id", id));
+            ? Command(db, tx, "INSERT INTO sessions (start_utc, end_utc, note) VALUES ($start, $end, $note)", ("$start", start), ("$end", end), ("$note", text))
+            : Command(db, tx, "UPDATE sessions SET start_utc = $start, end_utc = $end, note = $note WHERE id = $id",
+                ("$start", start), ("$end", end), ("$note", text), ("$id", id));
         if (command.ExecuteNonQuery() != 1)
             throw new InvalidOperationException("Der Arbeitsblock existiert nicht mehr.");
-        if (note is not null)
-            SaveNote(db, tx, note.Day, note.Text);
         tx.Commit();
     }
 
@@ -163,7 +182,7 @@ public sealed class TimeStore
         command.ExecuteNonQuery();
     }
 
-    public IReadOnlyDictionary<DateOnly, string> Notes(DateOnly from, DateOnly through)
+    public IReadOnlyDictionary<DateOnly, string> LegacyNotes(DateOnly from, DateOnly through)
     {
         using var db = Connect();
         using var command = Command(db, null, "SELECT day, note FROM daily_notes WHERE day BETWEEN $from AND $through",
@@ -173,23 +192,6 @@ public sealed class TimeStore
         while (reader.Read())
             notes.Add(ParseDay(reader.GetString(0)), reader.GetString(1));
         return notes;
-    }
-
-    public void SaveNote(DateOnly day, string note)
-    {
-        using var db = Connect();
-        SaveNote(db, null, day, note);
-    }
-
-    private static void SaveNote(SqliteConnection db, SqliteTransaction? tx, DateOnly day, string note)
-    {
-        using var command = string.IsNullOrWhiteSpace(note)
-            ? Command(db, tx, "DELETE FROM daily_notes WHERE day = $day", ("$day", DayKey(day)))
-            : Command(db, tx, """
-                INSERT INTO daily_notes (day, note) VALUES ($day, $note)
-                ON CONFLICT (day) DO UPDATE SET note = excluded.note
-                """, ("$day", DayKey(day)), ("$note", note));
-        command.ExecuteNonQuery();
     }
 
     public DateOnly? FirstRecordedDay(WorkCalendar calendar)
@@ -268,7 +270,7 @@ public sealed class TimeStore
 
     private static WorkSession ReadSession(SqliteDataReader reader) => new(reader.GetInt64(0),
         DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(1)),
-        reader.IsDBNull(2) ? null : DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(2)));
+        reader.IsDBNull(2) ? null : DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(2)), reader.GetString(3));
 
     private static string DayKey(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

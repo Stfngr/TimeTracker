@@ -7,7 +7,7 @@
         <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap"
                    Text="Diese Aktion kann nicht rückgängig gemacht werden." />
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0"
-                   Text="Alle Arbeitszeiten, Tagesnotizen, die Report-Historie und der in der Datenbank gespeicherte Dunkelmodus werden gelöscht. Sichere die Datenbank gegebenenfalls vorher." />
+                   Text="Alle Arbeitszeiten und Notizen, die Report-Historie und der in der Datenbank gespeicherte Dunkelmodus werden gelöscht. Sichere die Datenbank gegebenenfalls vorher." />
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource Muted}"
                    Text="Bereits exportierte CSV-Dateien und der Windows-Autostart bleiben unverändert. TimeTracker wird danach beendet und legt beim nächsten Start eine leere Datenbank an." />
         <Label Content="Tippe LÖSCHEN zur Bestätigung:" Target="{Binding ElementName=ConfirmationBox}" Margin="0,10,0,0" Padding="0,4" />

@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using TimeTracker.Core;
 using Xunit;
 
@@ -75,30 +76,42 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void NotesArePersistedIndependentlyAndAreOptionalInCsv()
+    public void CsvOptionallyExportsBlockNotesWithTimesAndLegacyNotesSeparately()
     {
         var store = Open();
-        const string note = "=1+1; \"Fokus\"\nZweite Zeile";
-        store.SaveNote(Day.AddDays(-1), "Notiz ohne Arbeitsblock");
-        store.SaveNote(Day, "Erster Entwurf");
-        store.SaveNote(Day, note);
-        var reopened = Open();
-        var notes = reopened.Notes(Day.AddDays(-1), Day);
-        Assert.Equal("Notiz ohne Arbeitsblock", notes[Day.AddDays(-1)]);
-        Assert.Equal(note, notes[Day]);
-
-        var running = reopened.Start(At(8));
+        store.Save(null, At(8), At(9), "Erster Block; \"Fokus\"\nZweite Zeile");
+        AddLegacyNote(Day, "=1+1; frühere Tagesnotiz");
+        var running = store.Start(At(10));
+        store.SaveOpenNote(running.Id, "Entwurf");
+        var sessions = store.Sessions(At(0), At(0).AddDays(1));
+        var legacyNotes = store.LegacyNotes(Day, Day);
         var report = Path.Combine(_folder, "report.csv");
-        CsvReport.Write(report, Day, Day, false, _utc, [running], notes, At(15, 45), running.Id);
-        Assert.Contains("2026-11-30;07:45;7,75", File.ReadAllText(report));
-        Assert.DoesNotContain("Tagesnotiz", File.ReadAllText(report));
-        Assert.DoesNotContain("Fokus", File.ReadAllText(report));
 
-        CsvReport.Write(report, Day, Day, true, _utc, [running], notes, At(15, 45), running.Id);
-        Assert.Contains(";\"'=1+1; \"\"Fokus\"\"\nZweite Zeile\"", File.ReadAllText(report));
-        Assert.Equal(running, reopened.OpenSession());
-        reopened.SaveNote(Day, "");
-        Assert.Empty(reopened.Notes(Day, Day));
+        CsvReport.Write(report, Day, Day, false, _utc, sessions, legacyNotes, At(16, 45), running.Id);
+        var timesOnly = File.ReadAllText(report);
+        Assert.Contains("2026-11-30;07:45;7,75", timesOnly);
+        Assert.DoesNotContain("Notiz", timesOnly);
+        Assert.DoesNotContain("Fokus", timesOnly);
+
+        CsvReport.Write(report, Day, Day, true, _utc, sessions, legacyNotes, At(16, 45), running.Id);
+        var included = File.ReadAllText(report);
+        Assert.Contains(";Arbeitsblock-Notizen;Alte Tagesnotiz", included);
+        Assert.Contains(";\"08:00–09:00: Erster Block; \"\"Fokus\"\"\nZweite Zeile\n10:00 (läuft): Entwurf\";\"'=1+1; frühere Tagesnotiz\"", included);
+        Assert.Null(store.OpenSession()!.End);
+    }
+
+    [Fact]
+    public void CsvListsAnOvernightNoteOnceOnTheStartDay()
+    {
+        var report = Path.Combine(_folder, "overnight.csv");
+        var next = Day.AddDays(1);
+        var end = At(1).AddDays(1);
+        var session = new WorkSession(1, At(23), end, "Nachtschicht");
+        CsvReport.Write(report, Day, next, true, _utc, [session], new Dictionary<DateOnly, string>(), end, null);
+
+        var lines = File.ReadAllLines(report);
+        Assert.Contains("23:00–01.12.2026 01:00: Nachtschicht", lines[1]);
+        Assert.DoesNotContain("Nachtschicht", lines[2]);
     }
 
     [Fact]
@@ -112,18 +125,53 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void SavingAManualBlockCanUpdateTheDailyNoteWithoutChangingItOnRejectedEdits()
+    public void NotesBelongToIndividualBlocksAndRejectedEditsDoNotChangeThem()
     {
         var store = Open();
-        store.SaveNote(Day, "Ursprüngliche Notiz");
-        store.Save(null, At(8), At(9), new DailyNote(Day, "Notiz aus dem Nachtrag"));
-        Assert.Throws<ArgumentException>(() => store.Save(null, At(8, 30), At(9, 30), new DailyNote(Day, "Darf nicht gespeichert werden")));
+        store.Save(null, At(8), At(9), "Notiz aus dem Nachtrag");
+        var running = store.Start(At(10));
+        store.SaveOpenNote(running.Id, "Entwurf");
+        Assert.Equal("Entwurf", Open().OpenSession()!.Note);
+        Assert.Throws<ArgumentException>(() => store.Stop(running, At(10), "Entwurf"));
+        Assert.Equal("Entwurf", store.OpenSession()!.Note);
+        store.Stop(running, At(11), "Zweiter Arbeitsblock");
+        Assert.Throws<InvalidOperationException>(() => store.SaveOpenNote(running.Id, "Nicht mehr offen"));
 
         var reopened = Open();
-        Assert.Equal("Notiz aus dem Nachtrag", reopened.Notes(Day, Day)[Day]);
-        var block = Assert.Single(reopened.Sessions(At(0), At(0).AddDays(1)));
-        reopened.Save(block.Id, block.Start, block.End!.Value, new DailyNote(Day, ""));
-        Assert.Empty(reopened.Notes(Day, Day));
+        var blocks = reopened.Sessions(At(0), At(0).AddDays(1));
+        Assert.Equal(new[] { "Notiz aus dem Nachtrag", "Zweiter Arbeitsblock" }, blocks.Select(block => block.Note));
+        var first = blocks[0];
+        Assert.Throws<ArgumentException>(() => reopened.Save(first.Id, At(8), At(10, 30), "Darf nicht gespeichert werden"));
+        Assert.Equal(first, reopened.Sessions(At(0), At(0).AddDays(1))[0]);
+        reopened.Save(first.Id, first.Start, first.End!.Value, "");
+        Assert.Equal(new[] { "", "Zweiter Arbeitsblock" }, reopened.Sessions(At(0), At(0).AddDays(1)).Select(block => block.Note));
+    }
+
+    [Fact]
+    public void MigratingAnOlderDatabasePreservesExistingTimesAndDailyNotes()
+    {
+        using (var db = OpenFixtureConnection())
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE sessions (id INTEGER PRIMARY KEY, start_utc INTEGER NOT NULL, end_utc INTEGER,
+                    CHECK (end_utc IS NULL OR end_utc > start_utc));
+                CREATE TABLE daily_notes (day TEXT PRIMARY KEY, note TEXT NOT NULL);
+                INSERT INTO sessions VALUES (7, $start, $end);
+                INSERT INTO daily_notes VALUES ('2026-11-30', 'Notiz aus v1.1.0');
+                """;
+            command.Parameters.AddWithValue("$start", At(8).ToUnixTimeSeconds());
+            command.Parameters.AddWithValue("$end", At(9).ToUnixTimeSeconds());
+            command.ExecuteNonQuery();
+        }
+
+        var store = Open();
+        Assert.Equal(new WorkSession(7, At(8), At(9)), Assert.Single(store.Sessions(At(0), At(0).AddDays(1))));
+        Assert.Equal("Notiz aus v1.1.0", store.LegacyNotes(Day, Day)[Day]);
+        store.Save(7, At(8), At(9), "Neue Blocknotiz");
+        var reopened = Open();
+        Assert.Equal("Neue Blocknotiz", Assert.Single(reopened.Sessions(At(0), At(0).AddDays(1))).Note);
+        Assert.Equal("Notiz aus v1.1.0", reopened.LegacyNotes(Day, Day)[Day]);
     }
 
     [Fact]
@@ -145,7 +193,7 @@ public sealed class TrackingTests : IDisposable
         Assert.Empty(store.ReportExports());
         Assert.Null(store.FirstRecordedDay(_utc));
         store.Save(null, At(8), At(9));
-        store.SaveNote(Day.AddDays(-2), "Früherer Eintrag");
+        AddLegacyNote(Day.AddDays(-2), "Früherer Eintrag");
         var first = new ReportExport(new ReportPeriod(Day.AddDays(-2), Day.AddDays(-1)), At(10), Day);
         var latest = new ReportExport(new ReportPeriod(Day, Day), At(10), Day);
         store.RecordReport(first);
@@ -173,7 +221,8 @@ public sealed class TrackingTests : IDisposable
             mode.CommandText = "PRAGMA journal_mode = WAL";
             Assert.Equal("wal", mode.ExecuteScalar());
         }
-        store.Save(null, At(8), At(9), new DailyNote(Day, "Tagesnotiz"));
+        store.Save(null, At(8), At(9), "Notiz zum Arbeitsblock");
+        AddLegacyNote(Day, "Frühere Tagesnotiz");
         store.SetDarkMode(true);
         store.RecordReport(new ReportExport(new ReportPeriod(Day, Day), At(10), Day));
         File.WriteAllText(export, "CSV-Export");
@@ -189,7 +238,7 @@ public sealed class TrackingTests : IDisposable
         Assert.Equal("Sicherung", File.ReadAllText(backup));
         var empty = Open();
         Assert.Empty(empty.Sessions(At(0), At(0).AddDays(1)));
-        Assert.Empty(empty.Notes(Day, Day));
+        Assert.Empty(empty.LegacyNotes(Day, Day));
         Assert.Empty(empty.ReportExports());
         Assert.False(empty.DarkModeEnabled());
     }
@@ -198,16 +247,32 @@ public sealed class TrackingTests : IDisposable
     public void DeleteDatabaseDoesNotRemoveAnInUseDatabase()
     {
         var store = Open();
-        store.SaveNote(Day, "Unverändert");
+        store.Save(null, At(8), At(9), "Unverändert");
         var path = Path.Combine(_folder, "test.sqlite");
-        using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        using (var db = OpenFixtureConnection())
         {
-            db.Open();
             using var transaction = db.BeginTransaction();
-            Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => store.DeleteDatabase());
+            Assert.Throws<SqliteException>(() => store.DeleteDatabase());
         }
         Assert.True(File.Exists(path));
-        Assert.Equal("Unverändert", store.Notes(Day, Day)[Day]);
+        Assert.Equal("Unverändert", Assert.Single(store.Sessions(At(0), At(0).AddDays(1))).Note);
+    }
+
+    private SqliteConnection OpenFixtureConnection()
+    {
+        var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Path.Combine(_folder, "test.sqlite"), Pooling = false }.ToString());
+        db.Open();
+        return db;
+    }
+
+    private void AddLegacyNote(DateOnly day, string note)
+    {
+        using var db = OpenFixtureConnection();
+        using var command = db.CreateCommand();
+        command.CommandText = "INSERT INTO daily_notes (day, note) VALUES ($day, $note)";
+        command.Parameters.AddWithValue("$day", day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$note", note);
+        command.ExecuteNonQuery();
     }
 
     private TimeStore Open() => new(Path.Combine(_folder, "test.sqlite"));

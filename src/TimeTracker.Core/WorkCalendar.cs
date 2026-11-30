@@ -3,7 +3,7 @@ using System.Text;
 
 namespace TimeTracker.Core;
 
-public sealed record WorkSession(long Id, DateTimeOffset Start, DateTimeOffset? End);
+public sealed record WorkSession(long Id, DateTimeOffset Start, DateTimeOffset? End, string Note = "");
 
 public sealed class WorkCalendar(TimeZoneInfo zone)
 {
@@ -64,21 +64,36 @@ public sealed class WorkCalendar(TimeZoneInfo zone)
 public static class CsvReport
 {
     public static void Write(string path, DateOnly from, DateOnly through, bool includeNotes, WorkCalendar calendar,
-        IReadOnlyList<WorkSession> sessions, IReadOnlyDictionary<DateOnly, string> notes, DateTimeOffset now, long? runningId)
+        IReadOnlyList<WorkSession> sessions, IReadOnlyDictionary<DateOnly, string> legacyNotes, DateTimeOffset now, long? runningId)
     {
+        var notesByDay = includeNotes ? sessions
+            .Where(session => (session.End is not null || session.Id == runningId) && !string.IsNullOrWhiteSpace(session.Note))
+            .OrderBy(session => session.Start)
+            .ToLookup(session => calendar.DayOf(session.Start)) : null;
         using var output = new StreamWriter(path, false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        output.WriteLine("Datum;Arbeitszeit (hh:mm);Industriestunden" + (includeNotes ? ";Tagesnotiz" : ""));
+        output.WriteLine("Datum;Arbeitszeit (hh:mm);Industriestunden" + (includeNotes ? ";Arbeitsblock-Notizen;Alte Tagesnotiz" : ""));
         for (var day = from; day <= through; day = day.AddDays(1))
         {
             var duration = calendar.Total(day, sessions, now, runningId);
             output.Write(FormattableString.Invariant($"{day:yyyy-MM-dd};{WorkCalendar.HoursMinutes(duration)};{WorkCalendar.IndustrialHours(duration)}"));
-            if (includeNotes)
+            if (notesByDay is not null)
             {
-                notes.TryGetValue(day, out var note);
-                output.Write($";{QuoteNote(note ?? "")}");
+                var blockNotes = string.Join("\n", notesByDay[day].Select(session => FormatBlockNote(calendar, day, session)));
+                legacyNotes.TryGetValue(day, out var legacyNote);
+                output.Write($";{QuoteNote(blockNotes)};{QuoteNote(legacyNote ?? "")}");
             }
             output.WriteLine();
         }
+    }
+
+    private static string FormatBlockNote(WorkCalendar calendar, DateOnly day, WorkSession session)
+    {
+        var start = calendar.Local(session.Start);
+        if (session.End is not { } end)
+            return $"{start:HH:mm} (läuft): {session.Note}";
+        var localEnd = calendar.Local(end);
+        var endText = calendar.DayOf(end) == day ? $"{localEnd:HH:mm}" : $"{localEnd:dd.MM.yyyy HH:mm}";
+        return $"{start:HH:mm}–{endText}: {session.Note}";
     }
 
     private static string QuoteNote(string text)

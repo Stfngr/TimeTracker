@@ -28,11 +28,10 @@
             <DatePicker Grid.Row="1" Grid.Column="1" x:Name="EndDate" Margin="0,0,8,0" AutomationProperties.Name="Enddatum" />
             <local:TimePicker Grid.Row="1" Grid.Column="2" x:Name="EndTime" AutomationProperties.Name="Endzeit" />
         </Grid>
-        <StackPanel x:Name="NotePanel" Margin="0,12,0,0">
-            <Label Content="Tagesnotiz" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" />
-            <TextBlock x:Name="NoteHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,0,5" />
+        <StackPanel Margin="0,12,0,0">
+            <Label Content="Notiz zum Arbeitsblock" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" Margin="0,0,0,5" />
             <TextBox x:Name="NoteBox" Height="104" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
-                     VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Tagesnotiz" />
+                     VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Notiz zum Arbeitsblock" />
         </StackPanel>
         <TextBlock x:Name="Error" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" Margin="0,8,0,0" />
         <DockPanel Margin="0,12,0,0">
