@@ -34,7 +34,7 @@ public partial class MainWindow : Window
     private Version? _tourVersionToAcknowledge;
     private IReadOnlyList<TourStep> _tourSteps = [];
     private int _tourIndex;
-    private string _tourTitle = "";
+    private string? _tourTitle;
 
     public MainWindow(TimeStore store, WorkCalendar calendar, bool preview = false, Version? previousInstalledVersion = null)
     {
@@ -79,7 +79,7 @@ public partial class MainWindow : Window
     {
         if (_preview)
         {
-            ShowTour(GuidedTour.FullTour(), "Los geht’s");
+            ShowTour(GuidedTour.FullTour());
         }
         else
         {
@@ -94,14 +94,14 @@ public partial class MainWindow : Window
                 else
                 {
                     _tourVersionToAcknowledge = current;
-                    ShowTour(steps, previous is null ? "Los geht’s" : "Neu in dieser Version");
+                    ShowTour(steps, previous is null ? null : "Neu in dieser Version");
                 }
             }
         }
         _startupTourChecked = true;
     }
 
-    private void ShowTour(IReadOnlyList<TourStep> steps, string title)
+    private void ShowTour(IReadOnlyList<TourStep> steps, string? title = null)
     {
         _tourSteps = steps;
         _tourTitle = title;
@@ -125,7 +125,10 @@ public partial class MainWindow : Window
             "tray" => TrayHint,
             _ => throw new InvalidOperationException($"Unbekannter Tour-Schritt: {step.Anchor}"),
         };
-        TourOverlay.ShowStep(anchor, $"{_tourTitle} · {_tourIndex + 1}/{_tourSteps.Count} · {step.Title}", step.Description,
+        var heading = $"{_tourIndex + 1}/{_tourSteps.Count} · {step.Title}";
+        if (_tourTitle is not null)
+            heading = $"{_tourTitle} · {heading}";
+        TourOverlay.ShowStep(anchor, heading, step.Description,
             canGoBack: _tourIndex > 0, last: _tourIndex + 1 == _tourSteps.Count);
     }
 
@@ -162,7 +165,7 @@ public partial class MainWindow : Window
             StopButton.Focus();
     });
 
-    private void PreviewFirstRun_Click(object sender, RoutedEventArgs e) => ShowTour(GuidedTour.FullTour(), "Los geht’s");
+    private void PreviewFirstRun_Click(object sender, RoutedEventArgs e) => ShowTour(GuidedTour.FullTour());
 
     private void PreviewUpdate_Click(object sender, RoutedEventArgs e) =>
         ShowTour(GuidedTour.ForStartup(GuidedTour.FirstTourVersion, new Version(1, 2, 0)), "Neu seit Version 1.2.0");

@@ -43,7 +43,7 @@ Starte `TimeTracker.exe` im erzeugten `publish`-Ordner. Wenn du den Ordner nach 
 
 ## Einführung und Vorschau
 
-Beim ersten Öffnen führt **Los geht’s** durch die Bedienung. Nach einem Update zeigt TimeTracker nur Neuerungen seit der zuletzt bestätigten Einführung beziehungsweise der zuvor installierten Version. Über **Alles überspringen** kannst du die automatische Einführung abschließen; über **Einstellungen → Einführung erneut starten** zeigst du jederzeit wieder alle Schritte an. Pro Schritt erscheinen ein leuchtender Infopunkt und eine Sprechblase direkt am erklärten Bedienelement. Außerhalb der Tour sind sie nicht sichtbar.
+Beim ersten Öffnen führt die **Einführung** durch die Bedienung. Nach einem Update zeigt TimeTracker nur Neuerungen seit der zuletzt bestätigten Einführung beziehungsweise der zuvor installierten Version. Über **Alles überspringen** kannst du die automatische Einführung abschließen; über **Einstellungen → Einführung erneut starten** zeigst du jederzeit wieder alle Schritte an. Pro Schritt erscheinen ein leuchtender Infopunkt und eine Sprechblase direkt am erklärten Bedienelement. Außerhalb der Tour sind sie nicht sichtbar.
 
 Erstelle die portable Windows-x64-Vorschau mit `./scripts/Build-TourPreview.ps1`. Entpacke `artifacts/TimeTracker-TourPreview-win-x64.zip` und starte `TimeTracker-TourPreview.exe`. Du kannst Erststart, Update von 1.2.0 und Wiederholung simulieren. Die Vorschau kann neben einer regulären Installation laufen, verwendet nur flüchtige Beispieldaten und schreibt keine Arbeitszeitdatenbank, Autostart-Einstellung oder CSV-Datei.
 
@@ -53,14 +53,16 @@ Erstelle die portable Windows-x64-Vorschau mit `./scripts/Build-TourPreview.ps1`
 dotnet test TimeTracker.slnx -c Release
 ```
 
-Um eine Version zu veröffentlichen, markiere den gewünschten Commit auf `main` mit einem neuen Tag:
+Für ein Release nach dem Merge setze [`.github/release-version`](.github/release-version) im Pull Request auf eine neue Version im Format `vMAJOR.MINOR.PATCH`. Sobald die Änderung auf `main` landet, testet GitHub Actions den Merge-Stand, baut den Windows-Installer und veröffentlicht Installer und SHA-256-Prüfsumme als GitHub Release. Der Workflow legt das Tag erst nach einem erfolgreichen Build an. Änderungen auf `main` ohne Änderung an `.github/release-version` lösen kein Release aus.
+
+Alternativ kannst du den gewünschten Commit auf `main` weiterhin manuell mit einem neuen Tag markieren:
 
 ```powershell
 git tag -a v1.0.0 -m "TimeTracker 1.0.0"
 git push origin v1.0.0
 ```
 
-Der Workflow [Windows release](.github/workflows/release.yml) startet beim Push eines Tags im Format `vMAJOR.MINOR.PATCH`. Er führt die Tests aus, veröffentlicht die App für `win-x64` inklusive .NET-Laufzeit, baut den Installer mit der Version aus dem Tag und lädt Installer und SHA-256-Prüfsumme zum passenden GitHub Release hoch. Ein normaler Push auf `main` veröffentlicht nichts. Verwende für eine neue Veröffentlichung einen neuen Tag.
+Ein manuell gepushtes Tag startet denselben Workflow [Windows release](.github/workflows/release.yml). Verwende für jede Veröffentlichung eine neue Version.
 
 Mit lokal installiertem **Inno Setup 6** kannst du den Installer auch ohne GitHub bauen:
 
