@@ -44,6 +44,20 @@ Filename: "{app}\TimeTracker.exe"; Description: "TimeTracker starten"; Flags: no
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   RunValueName = 'TimeTracker';
+  TourKey = 'Software\TimeTracker';
+  TourBaselineName = 'TourUpgradeBaseline';
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{E8B85698-DC34-49A1-A4DF-EA9E6DA37DB9}_is1';
+
+var
+  PreviousVersion: String;
+
+function InitializeSetup: Boolean;
+begin
+  PreviousVersion := 'fresh';
+  if not RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', PreviousVersion) then
+    PreviousVersion := 'fresh';
+  Result := True;
+end;
 
 function InstalledRunCommand: String;
 begin
@@ -54,6 +68,10 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Command: String;
 begin
+  if (CurStep = ssPostInstall) and not RegValueExists(HKCU, TourKey, TourBaselineName) then
+    if not RegWriteStringValue(HKCU, TourKey, TourBaselineName, PreviousVersion) then
+      Log('TimeTracker tour upgrade baseline could not be written.');
+
   if (CurStep = ssPostInstall) and RegQueryStringValue(HKCU, RunKey, RunValueName, Command) then begin
     { Keep existing autostart, including when moving from a portable installation. }
     if CompareText(Command, InstalledRunCommand) <> 0 then

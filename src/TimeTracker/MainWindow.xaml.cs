@@ -28,14 +28,29 @@ public partial class MainWindow : Window
     private IReadOnlyList<WorkSession> _selectedSessions = [];
     private bool _noteDraftFailed;
     private bool _quitting;
+    private readonly bool _preview;
+    private readonly Version? _previousInstalledVersion;
+    private bool _startupTourChecked;
+    private Version? _tourVersionToAcknowledge;
+    private IReadOnlyList<TourStep> _tourSteps = [];
+    private int _tourIndex;
+    private string? _tourTitle;
 
-    public MainWindow(TimeStore store, WorkCalendar calendar)
+    public MainWindow(TimeStore store, WorkCalendar calendar, bool preview = false, Version? previousInstalledVersion = null)
     {
         _store = store;
         _calendar = calendar;
+        _preview = preview;
+        _previousInstalledVersion = previousInstalledVersion;
         _dailyTarget = _store.GetDailyWorkTarget();
         var running = _store.OpenSession();
         InitializeComponent();
+        if (_preview)
+        {
+            Title = "TimeTracker – Einführungsvorschau";
+            PreviewActions.Visibility = Visibility.Visible;
+            TrayHint.Text = "Vorschau: Änderungen bleiben nur bis zum Schließen in dieser Vorschau.";
+        }
         NoteBox.Text = running?.Note ?? "";
         _running = running;
         _today = _calendar.DayOf(DateTimeOffset.UtcNow);
@@ -56,10 +71,111 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
         Activate();
+        if (!_startupTourChecked)
+            Guard(OfferStartupTour);
     }
+
+    private void OfferStartupTour()
+    {
+        if (_preview)
+        {
+            ShowTour(GuidedTour.FullTour());
+        }
+        else
+        {
+            var assembly = typeof(App).Assembly.GetName().Version!;
+            var current = new Version(assembly.Major, assembly.Minor, assembly.Build);
+            var previous = _store.GetGuidedTourVersion() ?? _previousInstalledVersion;
+            if (previous is null || previous < current)
+            {
+                var steps = GuidedTour.ForStartup(current, previous);
+                if (steps.Count == 0)
+                    _store.SetGuidedTourVersion(current);
+                else
+                {
+                    _tourVersionToAcknowledge = current;
+                    ShowTour(steps, previous is null ? null : "Neu in dieser Version");
+                }
+            }
+        }
+        _startupTourChecked = true;
+    }
+
+    private void ShowTour(IReadOnlyList<TourStep> steps, string? title = null)
+    {
+        _tourSteps = steps;
+        _tourTitle = title;
+        _tourIndex = 0;
+        RenderTourStep();
+        TourOverlay.FocusNext();
+    }
+
+    private void RenderTourStep()
+    {
+        var step = _tourSteps[_tourIndex];
+        FrameworkElement anchor = step.Anchor switch
+        {
+            "tracking" => StartButton,
+            "stop" => StopButton,
+            "notes" => NoteLabel,
+            "day" => DayPicker,
+            "editing" => AddButton,
+            "report" => ReportButton,
+            "settings" => SettingsButton,
+            "tray" => TrayHint,
+            _ => throw new InvalidOperationException($"Unbekannter Tour-Schritt: {step.Anchor}"),
+        };
+        var heading = $"{_tourIndex + 1}/{_tourSteps.Count} · {step.Title}";
+        if (_tourTitle is not null)
+            heading = $"{_tourTitle} · {heading}";
+        TourOverlay.ShowStep(anchor, heading, step.Description,
+            canGoBack: _tourIndex > 0, last: _tourIndex + 1 == _tourSteps.Count);
+    }
+
+    private void TourBack_Click(object? sender, EventArgs e)
+    {
+        if (_tourIndex == 0)
+            return;
+        _tourIndex--;
+        RenderTourStep();
+        if (_tourIndex == 0)
+            TourOverlay.FocusNext();
+    }
+
+    private void TourNext_Click(object? sender, EventArgs e)
+    {
+        if (_tourIndex + 1 == _tourSteps.Count)
+            TourDone_Click(sender, e);
+        else
+        {
+            _tourIndex++;
+            RenderTourStep();
+        }
+    }
+
+    private void TourDone_Click(object? sender, EventArgs e) => Guard(() =>
+    {
+        if (_tourVersionToAcknowledge is { } version)
+        {
+            _store.SetGuidedTourVersion(version);
+            _tourVersionToAcknowledge = null;
+        }
+        TourOverlay.Dismiss();
+        if (!StartButton.Focus())
+            StopButton.Focus();
+    });
+
+    private void PreviewFirstRun_Click(object sender, RoutedEventArgs e) => ShowTour(GuidedTour.FullTour());
+
+    private void PreviewUpdate_Click(object sender, RoutedEventArgs e) =>
+        ShowTour(GuidedTour.ForStartup(GuidedTour.FirstTourVersion, new Version(1, 2, 0)), "Neu seit Version 1.2.0");
+
+    private void PreviewReplay_Click(object sender, RoutedEventArgs e) => ShowTour(GuidedTour.FullTour(), "Einführung");
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        if (_preview && !_quitting)
+            PrepareForShutdown();
         if (!_quitting)
         {
             e.Cancel = true;
@@ -305,6 +421,11 @@ public partial class MainWindow : Window
         var options = new OptionsDialog(_selectedDay > today ? today : _selectedDay, today, outstanding, lastReport) { Owner = this };
         if (options.ShowDialog() != true || options.Period is not { } period)
             return;
+        if (_preview)
+        {
+            MessageBox.Show(this, "In der Vorschau wird keine CSV-Datei geschrieben.", Title);
+            return;
+        }
         var file = new SaveFileDialog
         {
             Title = "CSV-Report speichern", Filter = "CSV-Datei (*.csv)|*.csv", DefaultExt = ".csv",
@@ -334,12 +455,20 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
         var darkMode = _store.DarkModeEnabled();
-        var dialog = new OptionsDialog(WindowsStartup.Enabled, darkMode, _dailyTarget, _running is not null) { Owner = this };
+        var dialog = new OptionsDialog(!_preview && WindowsStartup.Enabled, darkMode, _dailyTarget, _running is not null, _preview) { Owner = this };
         if (dialog.ShowDialog() != true || _quitting)
             return;
 
+        if (dialog.RestartTourRequested)
+        {
+            ShowTour(GuidedTour.FullTour(), "Einführung");
+            return;
+        }
+
         if (dialog.DeleteDatabaseRequested)
         {
+            if (_preview)
+                return;
             if (_running is not null)
                 throw new InvalidOperationException("Stoppe zuerst die laufende Zeiterfassung.");
             _store.DeleteDatabase();
@@ -348,7 +477,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        WindowsStartup.Set(dialog.StartupEnabled);
+        if (!_preview)
+            WindowsStartup.Set(dialog.StartupEnabled);
         if (dialog.DarkModeEnabled != darkMode)
         {
             _store.SetDarkMode(dialog.DarkModeEnabled);

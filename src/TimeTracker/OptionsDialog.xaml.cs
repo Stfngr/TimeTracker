@@ -35,7 +35,7 @@ public partial class OptionsDialog : Window
         ModeBox.SelectedIndex = (int)ReportMode.Month;
     }
 
-    public OptionsDialog(bool startupEnabled, bool darkModeEnabled, DailyWorkTarget? dailyTarget, bool isTracking)
+    public OptionsDialog(bool startupEnabled, bool darkModeEnabled, DailyWorkTarget? dailyTarget, bool isTracking, bool preview)
     {
         InitializeComponent();
         _settings = true;
@@ -43,10 +43,13 @@ public partial class OptionsDialog : Window
         ReportOptions.Visibility = Visibility.Collapsed;
         SettingsOptions.Visibility = Visibility.Visible;
         StartupBox.IsChecked = startupEnabled;
+        StartupBox.IsEnabled = !preview;
         DarkModeBox.IsChecked = darkModeEnabled;
         DailyTargetBox.Text = dailyTarget is null ? "" : WorkCalendar.IndustrialHours(dailyTarget.Duration);
-        DeleteDatabaseButton.IsEnabled = !isTracking;
-        if (isTracking)
+        DeleteDatabaseButton.IsEnabled = !isTracking && !preview;
+        if (preview)
+            DeleteDatabaseHint.Text = "Die Vorschau verwendet keine Datenbankdatei.";
+        else if (isTracking)
             DeleteDatabaseHint.Text = "Stoppe zuerst die laufende Zeiterfassung, um die Datenbank löschen zu können.";
         AcceptButton.Content = "Speichern";
     }
@@ -57,6 +60,13 @@ public partial class OptionsDialog : Window
     public bool DarkModeEnabled => DarkModeBox.IsChecked == true;
     public DailyWorkTarget? DailyTarget { get; private set; }
     public bool DeleteDatabaseRequested { get; private set; }
+    public bool RestartTourRequested { get; private set; }
+
+    private void RestartTour_Click(object sender, RoutedEventArgs e)
+    {
+        RestartTourRequested = true;
+        DialogResult = true;
+    }
 
     private void DeleteDatabase_Click(object sender, RoutedEventArgs e)
     {

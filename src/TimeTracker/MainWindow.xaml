@@ -1,10 +1,12 @@
 <Window x:Class="TimeTracker.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:TimeTracker"
         Title="TimeTracker – Arbeitszeit" Width="770" Height="780" MinWidth="640" MinHeight="610"
         WindowStartupLocation="CenterScreen" Language="de-DE" Icon="Assets/Clock.ico">
     <Grid Margin="20">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -12,13 +14,19 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="Report exportieren…" Click="Export_Click" Margin="0,0,8,0" />
-                <Button Content="Einstellungen…" Click="Settings_Click" />
+                <Button x:Name="ReportButton" Content="Report exportieren…" Click="Export_Click" Margin="0,0,8,0" />
+                <Button x:Name="SettingsButton" Content="Einstellungen…" Click="Settings_Click" />
             </StackPanel>
             <TextBlock Text="Arbeitszeit" FontSize="27" FontWeight="SemiBold" />
         </DockPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,14">
+        <WrapPanel Grid.Row="1" x:Name="PreviewActions" Visibility="Collapsed" Margin="0,0,0,8">
+            <Button Content="Erststart simulieren" Width="Auto" Margin="0,0,8,0" Click="PreviewFirstRun_Click" />
+            <Button Content="Update simulieren" Width="Auto" Margin="0,0,8,0" Click="PreviewUpdate_Click" />
+            <Button Content="Tour erneut starten" Width="Auto" Click="PreviewReplay_Click" />
+        </WrapPanel>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,14">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -71,7 +79,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" Style="{StaticResource Card}">
+        <Border Grid.Row="3" Style="{StaticResource Card}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -93,7 +101,7 @@
                         <TextBlock x:Name="DayBalance" Visibility="Collapsed" Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Nachtragen…" Click="Add_Click" />
+                        <Button x:Name="AddButton" Content="Nachtragen…" Click="Add_Click" />
                         <Button x:Name="EditButton" Content="Bearbeiten…" Click="Edit_Click" Margin="8,0,0,0" />
                         <Button x:Name="DeleteButton" Content="Löschen" Click="Delete_Click" Margin="8,0,0,0" />
                     </StackPanel>
@@ -117,7 +125,7 @@
                 </DataGrid>
                 <DockPanel Grid.Row="2" Margin="0,12,0,4">
                     <TextBlock x:Name="NoteStatus" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
-                    <Label Content="Notiz zum laufenden Arbeitsblock" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" />
+                    <Label x:Name="NoteLabel" HorizontalAlignment="Left" Content="Notiz zum laufenden Arbeitsblock" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" />
                 </DockPanel>
                 <TextBox Grid.Row="3" x:Name="NoteBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                          VerticalScrollBarVisibility="Auto" TextChanged="Note_Changed" AutomationProperties.Name="Notiz zum laufenden Arbeitsblock" />
@@ -127,7 +135,9 @@
                 </Expander>
             </Grid>
         </Border>
-        <TextBlock Grid.Row="3" Margin="1,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
-                   Text="Beim Schließen bleibt TimeTracker im Infobereich erreichbar. Zum Beenden das Uhrsymbol rechts anklicken." />
+        <TextBlock Grid.Row="4" x:Name="TrayHint" Margin="1,10,0,0" HorizontalAlignment="Left" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Muted}" Text="Beim Schließen bleibt TimeTracker im Infobereich erreichbar. Zum Beenden das Uhrsymbol rechts anklicken." />
+        <local:TourCallout Grid.RowSpan="5" x:Name="TourOverlay" Panel.ZIndex="1" Visibility="Collapsed"
+                           BackRequested="TourBack_Click" NextRequested="TourNext_Click" SkipRequested="TourDone_Click" />
     </Grid>
 </Window>

@@ -2,14 +2,15 @@ name: Windows release
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - '.github/release-version'
     tags:
       - 'v*.*.*'
 
 permissions:
   contents: read
-
-concurrency:
-  group: release-${{ github.ref }}
 
 jobs:
   build:
@@ -23,12 +24,17 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: '10.0.x'
-      - name: Validate tag and read version
+      - name: Read and validate release version
         id: version
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF_NAME -cnotmatch '\Av(?<number>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))\z') {
-            throw 'Expected a tag in the form v1.2.3.'
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $env:GITHUB_REF_NAME
+          } else {
+            (Get-Content -Raw -LiteralPath '.github/release-version').Trim()
+          }
+          if ($tag -cnotmatch '\Av(?<number>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))\z') {
+            throw 'Expected a release version in the form v1.2.3.'
           }
           "number=$($Matches.number)" >> $env:GITHUB_OUTPUT
       - name: Run tests
@@ -68,6 +74,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-windows-release-${{ needs.build.outputs.version }}
     permissions:
       contents: write
     steps:
@@ -81,5 +89,25 @@ jobs:
         run: |
           installer="TimeTracker-Setup-$VERSION-win-x64.exe"
           sha256sum --check "$installer.sha256"
-          gh release create "$GITHUB_REF_NAME" "$installer" "$installer.sha256" \
+          tag="v$VERSION"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            endpoint="repos/$GITHUB_REPOSITORY/git/refs"
+            # Use a lightweight tag on the tested merge commit. A tag written by this workflow's token does not start another run.
+            if ! object=$(gh api "${endpoint%/refs}/ref/tags/$tag" --jq '.object'); then
+              object=$(gh api --method POST "$endpoint" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --jq '.object')
+            fi
+            target=$(jq -r '.sha' <<< "$object")
+            if [[ $(jq -r '.type' <<< "$object") == tag ]]; then
+              target=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$target" --jq '.object.sha')
+            fi
+            if [[ "$target" != "$GITHUB_SHA" ]]; then
+              echo "Tag $tag already points to another commit ($target)." >&2
+              exit 1
+            fi
+          fi
+          if [[ $(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null) == false ]]; then
+            echo "Release $tag is already published."
+            exit 0
+          fi
+          gh release create "$tag" "$installer" "$installer.sha256" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "TimeTracker $VERSION"
