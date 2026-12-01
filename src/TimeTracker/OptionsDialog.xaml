@@ -1,16 +1,12 @@
 <Window x:Class="TimeTracker.OptionsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:TimeTracker"
         Width="490" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Language="de-DE">
     <StackPanel Margin="18">
         <StackPanel x:Name="ReportOptions">
             <TextBlock x:Name="LastReport" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,14" />
-            <StackPanel Orientation="Horizontal">
-                <Label Content="Zeitraum" Target="{Binding ElementName=ModeBox}" />
-                <local:HelpBadge Topic="Report-Zeitraum" Explanation="Wähle einen Monat, einen freien Zeitraum oder die Tage seit dem letzten vollständigen Export." />
-            </StackPanel>
+            <Label Content="Zeitraum" Target="{Binding ElementName=ModeBox}" />
             <ComboBox x:Name="ModeBox" SelectionChanged="Period_Changed">
                 <ComboBoxItem Content="Monat" />
                 <ComboBoxItem Content="Benutzerdefiniert" />
@@ -39,40 +35,24 @@
             <TextBlock x:Name="PeriodPreview" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0" />
             <TextBlock x:Name="ProvisionalNotice" Text="Heute ist vorläufig und wird erneut vorgeschlagen, bis der Tag abgeschlossen exportiert wurde."
                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <CheckBox x:Name="IncludeNotesBox" Content="Notizen einschließen" VerticalAlignment="Center" />
-                <local:HelpBadge Topic="Notizen einschließen" Explanation="Fügt die Notizen zu den Arbeitsblöcken und gegebenenfalls alte Tagesnotizen hinzu." />
-            </StackPanel>
+            <CheckBox x:Name="IncludeNotesBox" Content="Notizen einschließen" Margin="0,12,0,0" />
         </StackPanel>
         <StackPanel x:Name="SettingsOptions" Visibility="Collapsed">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                <CheckBox x:Name="DarkModeBox" Content="Dunkelmodus aktivieren" VerticalAlignment="Center" />
-                <local:HelpBadge Topic="Dunkelmodus" Explanation="Wechselt nach dem Speichern zur dunklen Darstellung." />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <CheckBox x:Name="StartupBox" Content="Mit Windows starten" VerticalAlignment="Center" />
-                <local:HelpBadge Topic="Autostart" Explanation="Startet TimeTracker mit Windows im Infobereich, ohne einen neuen Arbeitsblock anzulegen." />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <Label Content="Tägliche Sollzeit (Industriestunden)" Target="{Binding ElementName=DailyTargetBox}" />
-                <local:HelpBadge Topic="Tägliche Sollzeit" Explanation="Legt das Soll für Montag bis Freitag fest. Die Tagesübersicht zeigt dann auch den Saldo." />
-            </StackPanel>
+            <CheckBox x:Name="DarkModeBox" Content="Dunkelmodus aktivieren" Margin="0,0,0,14" />
+            <CheckBox x:Name="StartupBox" Content="Mit Windows starten" />
+            <TextBlock Text="TimeTracker startet im Infobereich. Die Zeiterfassung beginnt erst, wenn du Start drückst."
+                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <Label Content="Tägliche Sollzeit (Industriestunden)" Target="{Binding ElementName=DailyTargetBox}" Margin="0,12,0,0" />
             <TextBox x:Name="DailyTargetBox" Width="100" HorizontalAlignment="Left" />
             <TextBlock Text="Gilt Montag bis Freitag. Beispiel: 7,75 = 7 Std. 45 Min. Leer lassen, um kein Soll vorzugeben."
                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                <Button Content="Einführung erneut starten" Width="Auto" Click="RestartTour_Click" />
-                <local:HelpBadge Topic="Einführung" Explanation="Startet die komplette Einführung. Ungespeicherte Änderungen in diesem Dialog werden nicht übernommen." />
-            </StackPanel>
+            <Button Content="Einführung erneut starten" Width="Auto" HorizontalAlignment="Left" Margin="0,12,0,0" Click="RestartTour_Click" />
             <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,12,0,0">
                 <StackPanel>
                     <TextBlock Text="Datenverwaltung" FontWeight="SemiBold" Foreground="{DynamicResource ErrorInk}" />
                     <TextBlock x:Name="DeleteDatabaseHint" Text="Löscht die lokal gespeicherte Datenbank unwiderruflich."
                                TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,4,0,8" />
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="DeleteDatabaseButton" Content="Datenbank löschen…" Click="DeleteDatabase_Click" />
-                        <local:HelpBadge Topic="Datenbank löschen" Explanation="Löscht alle lokal gespeicherten Arbeitszeiten und Einstellungen unwiderruflich. Exportierte CSV-Dateien bleiben erhalten." />
-                    </StackPanel>
+                    <Button x:Name="DeleteDatabaseButton" Content="Datenbank löschen…" HorizontalAlignment="Left" Click="DeleteDatabase_Click" />
                 </StackPanel>
             </Border>
         </StackPanel>

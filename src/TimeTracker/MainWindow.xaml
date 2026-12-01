@@ -14,36 +14,17 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="Report exportieren…" Click="Export_Click" />
-                <local:HelpBadge x:Name="ReportHelp" Group="report" Topic="CSV-Report exportieren" Explanation="Exportiert die Arbeitszeit für einen gewählten Zeitraum als CSV-Datei." Margin="3,0,8,0" />
-                <Button Content="Einstellungen…" Click="Settings_Click" />
-                <local:HelpBadge x:Name="SettingsHelp" Group="settings" Topic="Einstellungen" Explanation="Sollzeit, Dunkelmodus, Autostart und Einführung findest du hier." />
+                <Button x:Name="ReportButton" Content="Report exportieren…" Click="Export_Click" Margin="0,0,8,0" />
+                <Button x:Name="SettingsButton" Content="Einstellungen…" Click="Settings_Click" />
             </StackPanel>
             <TextBlock Text="Arbeitszeit" FontSize="27" FontWeight="SemiBold" />
         </DockPanel>
 
-        <StackPanel Grid.Row="1">
-            <WrapPanel x:Name="PreviewActions" Visibility="Collapsed" Margin="0,0,0,8">
-                <Button Content="Erststart simulieren" Width="Auto" Margin="0,0,8,0" Click="PreviewFirstRun_Click" />
-                <Button Content="Update simulieren" Width="Auto" Margin="0,0,8,0" Click="PreviewUpdate_Click" />
-                <Button Content="Tour erneut starten" Width="Auto" Click="PreviewReplay_Click" />
-            </WrapPanel>
-            <Border x:Name="TourPanel" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,0,0,10"
-                    Padding="12,8" BorderBrush="{DynamicResource Accent}">
-                <StackPanel>
-                    <TextBlock x:Name="TourHeading" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
-                    <TextBlock x:Name="TourDescription" TextWrapping="Wrap" Margin="0,4,0,6"
-                               AutomationProperties.LiveSetting="Polite" />
-                    <DockPanel LastChildFill="False">
-                        <Button Content="Alles überspringen" Width="Auto" Click="TourDone_Click" />
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button x:Name="TourBack" Content="Zurück" Width="Auto" Margin="0,0,8,0" Click="TourBack_Click" />
-                            <Button x:Name="TourNext" Content="Weiter" Width="Auto" Click="TourNext_Click" />
-                        </StackPanel>
-                    </DockPanel>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+        <WrapPanel Grid.Row="1" x:Name="PreviewActions" Visibility="Collapsed" Margin="0,0,0,8">
+            <Button Content="Erststart simulieren" Width="Auto" Margin="0,0,8,0" Click="PreviewFirstRun_Click" />
+            <Button Content="Update simulieren" Width="Auto" Margin="0,0,8,0" Click="PreviewUpdate_Click" />
+            <Button Content="Tour erneut starten" Width="Auto" Click="PreviewReplay_Click" />
+        </WrapPanel>
 
         <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,14">
             <StackPanel>
@@ -63,10 +44,8 @@
                         <TextBlock x:Name="TodayIndustrial" Foreground="{DynamicResource Muted}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="StartButton" Content="Start" Click="Start_Click" />
-                        <local:HelpBadge x:Name="StartHelp" Group="tracking" Topic="Start" Explanation="Beginnt einen neuen Arbeitsblock. Starte nach einer Pause einen neuen Block." Margin="3,0,8,0" />
+                        <Button x:Name="StartButton" Content="Start" Click="Start_Click" Margin="0,0,8,0" />
                         <Button x:Name="StopButton" Content="Stopp" Click="Stop_Click" />
-                        <local:HelpBadge x:Name="StopHelp" Group="tracking" Topic="Stopp" Explanation="Beendet den laufenden Block. Nach mehr als 12 Stunden kannst du das tatsächliche Ende wählen." />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -113,9 +92,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <DatePicker x:Name="DayPicker" AutomationProperties.Name="Tag auswählen" SelectedDateChanged="Day_Changed" />
-                            <local:HelpBadge x:Name="DateHelp" Group="day" Topic="Tag auswählen" Explanation="Der Kalender wechselt zum ausgewählten Tag. Die Liste und der Saldo beziehen sich auf diesen Tag." />
                             <Button Content="Heute" Click="Today_Click" Margin="8,0,0,0" />
-                            <local:HelpBadge x:Name="TodayHelp" Group="day" Topic="Heute" Explanation="Springt in der Tagesübersicht zum aktuellen Tag zurück." />
                         </StackPanel>
                         <TextBlock Text="Tagesübersicht" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </DockPanel>
@@ -124,12 +101,9 @@
                         <TextBlock x:Name="DayBalance" Visibility="Collapsed" Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Nachtragen…" Click="Add_Click" />
-                        <local:HelpBadge x:Name="AddHelp" Group="editing" Topic="Nachtragen" Explanation="Legt einen Arbeitsblock mit gewähltem Start, Ende und optionaler Notiz an." />
+                        <Button x:Name="AddButton" Content="Nachtragen…" Click="Add_Click" />
                         <Button x:Name="EditButton" Content="Bearbeiten…" Click="Edit_Click" Margin="8,0,0,0" />
-                        <local:HelpBadge x:Name="EditHelp" Group="editing" Topic="Bearbeiten" Explanation="Korrigiert den ausgewählten abgeschlossenen Arbeitsblock." />
                         <Button x:Name="DeleteButton" Content="Löschen" Click="Delete_Click" Margin="8,0,0,0" />
-                        <local:HelpBadge x:Name="DeleteHelp" Group="editing" Topic="Löschen" Explanation="Löscht den ausgewählten Block samt Notiz nach einer Bestätigung." />
                     </StackPanel>
                 </StackPanel>
                 <DataGrid Grid.Row="1" x:Name="SessionGrid" AutoGenerateColumns="False" IsReadOnly="True"
@@ -151,10 +125,7 @@
                 </DataGrid>
                 <DockPanel Grid.Row="2" Margin="0,12,0,4">
                     <TextBlock x:Name="NoteStatus" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
-                    <StackPanel Orientation="Horizontal">
-                        <Label Content="Notiz zum laufenden Arbeitsblock" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" VerticalAlignment="Center" />
-                        <local:HelpBadge x:Name="NoteHelp" Group="notes" Topic="Notiz" Explanation="Schreib eine Notiz während der Erfassung. TimeTracker speichert den Entwurf und übernimmt ihn beim Stoppen." />
-                    </StackPanel>
+                    <Label x:Name="NoteLabel" HorizontalAlignment="Left" Content="Notiz zum laufenden Arbeitsblock" FontWeight="SemiBold" Target="{Binding ElementName=NoteBox}" Padding="0" />
                 </DockPanel>
                 <TextBox Grid.Row="3" x:Name="NoteBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                          VerticalScrollBarVisibility="Auto" TextChanged="Note_Changed" AutomationProperties.Name="Notiz zum laufenden Arbeitsblock" />
@@ -164,11 +135,9 @@
                 </Expander>
             </Grid>
         </Border>
-        <DockPanel Grid.Row="4" Margin="1,8,0,0">
-            <local:HelpBadge x:Name="TrayHelp" Group="tray" Topic="Infobereich" Margin="0,0,6,0"
-                             Explanation="Das Uhrsymbol öffnet oder beendet TimeTracker. Ein laufender Block bleibt beim Beenden offen." />
-            <TextBlock x:Name="TrayHint" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"
-                       Text="Beim Schließen bleibt TimeTracker im Infobereich erreichbar. Zum Beenden das Uhrsymbol rechts anklicken." />
-        </DockPanel>
+        <TextBlock Grid.Row="4" x:Name="TrayHint" Margin="1,10,0,0" HorizontalAlignment="Left" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Muted}" Text="Beim Schließen bleibt TimeTracker im Infobereich erreichbar. Zum Beenden das Uhrsymbol rechts anklicken." />
+        <local:TourCallout Grid.RowSpan="5" x:Name="TourOverlay" Panel.ZIndex="1" Visibility="Collapsed"
+                           BackRequested="TourBack_Click" NextRequested="TourNext_Click" SkipRequested="TourDone_Click" />
     </Grid>
 </Window>

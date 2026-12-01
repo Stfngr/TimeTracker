@@ -30,7 +30,6 @@ public partial class MainWindow : Window
     private bool _quitting;
     private readonly bool _preview;
     private readonly Version? _previousInstalledVersion;
-    private readonly HelpBadge[] _tourBadges;
     private bool _startupTourChecked;
     private Version? _tourVersionToAcknowledge;
     private IReadOnlyList<TourStep> _tourSteps = [];
@@ -46,7 +45,6 @@ public partial class MainWindow : Window
         _dailyTarget = _store.GetDailyWorkTarget();
         var running = _store.OpenSession();
         InitializeComponent();
-        _tourBadges = [StartHelp, StopHelp, NoteHelp, DateHelp, TodayHelp, AddHelp, EditHelp, DeleteHelp, ReportHelp, SettingsHelp, TrayHelp];
         if (_preview)
         {
             Title = "TimeTracker – Einführungsvorschau";
@@ -108,33 +106,40 @@ public partial class MainWindow : Window
         _tourSteps = steps;
         _tourTitle = title;
         _tourIndex = 0;
-        TourPanel.Visibility = Visibility.Visible;
         RenderTourStep();
-        TourNext.Focus();
+        TourOverlay.FocusNext();
     }
 
     private void RenderTourStep()
     {
         var step = _tourSteps[_tourIndex];
-        TourHeading.Text = $"{_tourTitle} · {_tourIndex + 1}/{_tourSteps.Count} · {step.Title}";
-        TourDescription.Text = step.Description;
-        TourBack.IsEnabled = _tourIndex > 0;
-        TourNext.Content = _tourIndex + 1 < _tourSteps.Count ? "Weiter" : "Fertig";
-        foreach (var badge in _tourBadges)
-            badge.Highlight(badge.Group == step.Anchor);
+        FrameworkElement anchor = step.Anchor switch
+        {
+            "tracking" => StartButton,
+            "stop" => StopButton,
+            "notes" => NoteLabel,
+            "day" => DayPicker,
+            "editing" => AddButton,
+            "report" => ReportButton,
+            "settings" => SettingsButton,
+            "tray" => TrayHint,
+            _ => throw new InvalidOperationException($"Unbekannter Tour-Schritt: {step.Anchor}"),
+        };
+        TourOverlay.ShowStep(anchor, $"{_tourTitle} · {_tourIndex + 1}/{_tourSteps.Count} · {step.Title}", step.Description,
+            canGoBack: _tourIndex > 0, last: _tourIndex + 1 == _tourSteps.Count);
     }
 
-    private void TourBack_Click(object sender, RoutedEventArgs e)
+    private void TourBack_Click(object? sender, EventArgs e)
     {
         if (_tourIndex == 0)
             return;
         _tourIndex--;
         RenderTourStep();
-        if (!TourBack.IsEnabled)
-            TourNext.Focus();
+        if (_tourIndex == 0)
+            TourOverlay.FocusNext();
     }
 
-    private void TourNext_Click(object sender, RoutedEventArgs e)
+    private void TourNext_Click(object? sender, EventArgs e)
     {
         if (_tourIndex + 1 == _tourSteps.Count)
             TourDone_Click(sender, e);
@@ -145,16 +150,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void TourDone_Click(object sender, RoutedEventArgs e) => Guard(() =>
+    private void TourDone_Click(object? sender, EventArgs e) => Guard(() =>
     {
         if (_tourVersionToAcknowledge is { } version)
         {
             _store.SetGuidedTourVersion(version);
             _tourVersionToAcknowledge = null;
         }
-        TourPanel.Visibility = Visibility.Collapsed;
-        foreach (var badge in _tourBadges)
-            badge.Highlight(false);
+        TourOverlay.Dismiss();
         if (!StartButton.Focus())
             StopButton.Focus();
     });

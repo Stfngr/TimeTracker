@@ -10,7 +10,7 @@ public sealed class GuidedTourTests
     {
         var steps = GuidedTour.ForStartup(GuidedTour.FirstTourVersion, null);
         Assert.Equal(GuidedTour.FullTour().ToArray(), steps.ToArray());
-        Assert.Equal(new[] { "tracking", "tracking", "notes", "day", "editing", "report", "settings", "tray" },
+        Assert.Equal(new[] { "tracking", "stop", "notes", "day", "editing", "report", "settings", "tray" },
             steps.Select(step => step.Anchor));
     }
 
@@ -19,7 +19,7 @@ public sealed class GuidedTourTests
     {
         var steps = GuidedTour.ForStartup(GuidedTour.FirstTourVersion, new Version(1, 3, 0));
         Assert.Equal("settings", Assert.Single(steps).Anchor);
-        Assert.Equal(new[] { "tracking", "day", "settings" },
+        Assert.Equal(new[] { "stop", "day", "settings" },
             GuidedTour.ForStartup(GuidedTour.FirstTourVersion, new Version(1, 2, 0)).Select(step => step.Anchor));
         Assert.Empty(GuidedTour.ForStartup(new Version(1, 4, 1), GuidedTour.FirstTourVersion));
         Assert.Empty(GuidedTour.ForStartup(GuidedTour.FirstTourVersion, new Version(1, 5, 0)));

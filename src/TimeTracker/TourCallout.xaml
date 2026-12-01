@@ -1,0 +1,32 @@
+<UserControl x:Class="TimeTracker.TourCallout"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <Canvas x:Name="Surface" ClipToBounds="True" LayoutUpdated="Surface_LayoutUpdated">
+        <Polygon x:Name="Pointer" Fill="{DynamicResource CardBackground}" Stroke="{DynamicResource Accent}"
+                 StrokeThickness="1" IsHitTestVisible="False" />
+        <Border x:Name="Bubble" Style="{StaticResource Card}" BorderBrush="{DynamicResource Accent}"
+                CornerRadius="12" Padding="14,12" KeyboardNavigation.TabNavigation="Cycle"
+                PreviewKeyDown="Bubble_PreviewKeyDown" AutomationProperties.Name="Tour-Sprechblase">
+            <StackPanel>
+                <TextBlock x:Name="Heading" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="Description" TextWrapping="Wrap" Margin="0,6,0,12" AutomationProperties.LiveSetting="Polite" />
+                <DockPanel LastChildFill="False">
+                    <Button Content="Alles überspringen" Width="Auto" Click="Skip_Click" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="Back" Content="Zurück" Width="Auto" Margin="0,0,8,0" Click="Back_Click" />
+                        <Button x:Name="Next" Content="Weiter" Width="Auto" Click="Next_Click" />
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+        <Border x:Name="Marker" Width="30" Height="30" CornerRadius="15" Background="#086CC0"
+                BorderBrush="#CDEFFF" BorderThickness="2" IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect Color="#53BAFF" BlurRadius="19" ShadowDepth="0" Opacity="0.95" />
+            </Border.Effect>
+            <TextBlock Text="i" Foreground="White" FontSize="19" FontWeight="Bold" FontFamily="Segoe UI"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Tour-Hinweis" />
+        </Border>
+    </Canvas>
+</UserControl>

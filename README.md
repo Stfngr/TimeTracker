@@ -43,7 +43,7 @@ Starte `TimeTracker.exe` im erzeugten `publish`-Ordner. Wenn du den Ordner nach 
 
 ## Einführung und Vorschau
 
-Beim ersten Öffnen führt **Los geht’s** durch die Bedienung. Nach einem Update zeigt TimeTracker nur Neuerungen seit der zuletzt bestätigten Einführung beziehungsweise der zuvor installierten Version. Über **Alles überspringen** kannst du die automatische Einführung abschließen; über **Einstellungen → Einführung erneut starten** zeigst du jederzeit wieder alle Schritte an. Die ⓘ-Symbole sind auch ohne Tour verfügbar.
+Beim ersten Öffnen führt **Los geht’s** durch die Bedienung. Nach einem Update zeigt TimeTracker nur Neuerungen seit der zuletzt bestätigten Einführung beziehungsweise der zuvor installierten Version. Über **Alles überspringen** kannst du die automatische Einführung abschließen; über **Einstellungen → Einführung erneut starten** zeigst du jederzeit wieder alle Schritte an. Pro Schritt erscheinen ein leuchtender Infopunkt und eine Sprechblase direkt am erklärten Bedienelement. Außerhalb der Tour sind sie nicht sichtbar.
 
 Erstelle die portable Windows-x64-Vorschau mit `./scripts/Build-TourPreview.ps1`. Entpacke `artifacts/TimeTracker-TourPreview-win-x64.zip` und starte `TimeTracker-TourPreview.exe`. Du kannst Erststart, Update von 1.2.0 und Wiederholung simulieren. Die Vorschau kann neben einer regulären Installation laufen, verwendet nur flüchtige Beispieldaten und schreibt keine Arbeitszeitdatenbank, Autostart-Einstellung oder CSV-Datei.
 

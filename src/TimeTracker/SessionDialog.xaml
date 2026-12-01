@@ -10,11 +10,8 @@
         </Style>
     </Window.Resources>
     <StackPanel Margin="18">
-        <DockPanel Margin="0,0,0,10">
-            <local:HelpBadge DockPanel.Dock="Right" Topic="Start und Ende" Explanation="Wähle Start- und Enddatum sowie Stunde und Minute. Für einen Block über Mitternacht liegt das Ende am Folgetag." />
-            <TextBlock Text="Wähle Stunde und Minute für Start und Ende. Für einen Block über Mitternacht wähle das passende Enddatum."
-                       TextWrapping="Wrap" />
-        </DockPanel>
+        <TextBlock Text="Wähle Stunde und Minute für Start und Ende. Für einen Block über Mitternacht wähle das passende Enddatum."
+                   TextWrapping="Wrap" Margin="0,0,0,10" />
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="70" />
