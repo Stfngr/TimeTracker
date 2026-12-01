@@ -19,20 +19,19 @@ OutputDir={#OutputPath}
 OutputBaseFilename=TimeTracker-Setup-{#AppVersion}-win-x64
 Compression=lzma2
 SolidCompression=yes
-AppMutex=Local\TimeTracker.Arbeitszeit
-CloseApplications=no
+CloseApplications=yes
+CloseApplicationsFilter=TimeTracker.exe
 RestartApplications=no
 
 [Languages]
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 
-[Messages]
-german.SetupAppRunning=%1 ist noch aktiv.%n%nBitte Rechtsklick auf das Uhrsymbol im Infobereich und dann Beenden. Danach mit OK fortfahren.
-german.UninstallAppRunning=%1 ist noch aktiv.%n%nBitte Rechtsklick auf das Uhrsymbol im Infobereich und dann Beenden. Danach mit OK fortfahren.
+[CustomMessages]
+german.TimeTrackerRunning=TimeTracker ist noch aktiv.%n%nBitte Rechtsklick auf das Uhrsymbol im Infobereich und dann Beenden. Danach mit OK fortfahren.
 
 [Files]
 ; Only publish output. SQLite data lives separately and is never installed or removed.
-Source: "{#PublishPath}\*"; DestDir: "{app}"; Excludes: "*.pdb,*.sqlite,*.sqlite-*,*.sqlite3,*.sqlite3-*,*.db,*.db-*,*.csv"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PublishPath}\*"; DestDir: "{app}"; Excludes: "*.pdb,*.sqlite,*.sqlite-*,*.sqlite3,*.sqlite3-*,*.db,*.db-*,*.csv"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: RequireTimeTrackerClosed
 
 [Icons]
 Name: "{autoprograms}\TimeTracker"; Filename: "{app}\TimeTracker.exe"
@@ -47,6 +46,7 @@ const
   TourKey = 'Software\TimeTracker';
   TourBaselineName = 'TourUpgradeBaseline';
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{E8B85698-DC34-49A1-A4DF-EA9E6DA37DB9}_is1';
+  TimeTrackerMutex = 'Local\TimeTracker.Arbeitszeit';
 
 var
   PreviousVersion: String;
@@ -57,6 +57,31 @@ begin
   if not RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', PreviousVersion) then
     PreviousVersion := 'fresh';
   Result := True;
+end;
+
+function WaitForTimeTrackerToClose(Silent: Boolean): Boolean;
+begin
+  Result := False;
+  while CheckForMutexes(TimeTrackerMutex) do begin
+    Log('TimeTracker is still running.');
+    if Silent then
+      Exit;
+    if SuppressibleMsgBox(CustomMessage('TimeTrackerRunning'), mbError, MB_OKCANCEL, IDCANCEL) <> IDOK then
+      Exit;
+  end;
+  Result := True;
+end;
+
+{ AppMutex would block before Restart Manager gets a chance to close TimeTracker. }
+procedure RequireTimeTrackerClosed;
+begin
+  if not WaitForTimeTrackerToClose(WizardSilent) then
+    Abort;
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  Result := WaitForTimeTrackerToClose(UninstallSilent);
 end;
 
 function InstalledRunCommand: String;

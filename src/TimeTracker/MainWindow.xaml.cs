@@ -16,6 +16,7 @@ namespace TimeTracker;
 
 public partial class MainWindow : Window
 {
+    private static readonly Version CurrentVersion = Version.Parse(typeof(App).Assembly.GetName().Version!.ToString(3));
     private readonly TimeStore _store;
     private readonly WorkCalendar _calendar;
     private readonly DispatcherTimer _timer;
@@ -45,6 +46,7 @@ public partial class MainWindow : Window
         _dailyTarget = _store.GetDailyWorkTarget();
         var running = _store.OpenSession();
         InitializeComponent();
+        VersionLabel.Text = $"Version {CurrentVersion}";
         if (_preview)
         {
             Title = "TimeTracker – Einführungsvorschau";
@@ -83,17 +85,15 @@ public partial class MainWindow : Window
         }
         else
         {
-            var assembly = typeof(App).Assembly.GetName().Version!;
-            var current = new Version(assembly.Major, assembly.Minor, assembly.Build);
             var previous = _store.GetGuidedTourVersion() ?? _previousInstalledVersion;
-            if (previous is null || previous < current)
+            if (previous is null || previous < CurrentVersion)
             {
-                var steps = GuidedTour.ForStartup(current, previous);
+                var steps = GuidedTour.ForStartup(CurrentVersion, previous);
                 if (steps.Count == 0)
-                    _store.SetGuidedTourVersion(current);
+                    _store.SetGuidedTourVersion(CurrentVersion);
                 else
                 {
-                    _tourVersionToAcknowledge = current;
+                    _tourVersionToAcknowledge = CurrentVersion;
                     ShowTour(steps, previous is null ? null : "Neu in dieser Version");
                 }
             }

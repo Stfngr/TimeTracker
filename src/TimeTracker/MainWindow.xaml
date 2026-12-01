@@ -141,9 +141,12 @@
                 </Expander>
             </Grid>
         </Border>
-        <TextBlock Grid.Row="4" x:Name="PreviewHint" Margin="1,10,0,0" HorizontalAlignment="Left" TextWrapping="Wrap"
-                   Visibility="Collapsed" Foreground="{DynamicResource Muted}"
-                   Text="Vorschau: Änderungen bleiben nur bis zum Schließen in dieser Vorschau." />
+        <DockPanel Grid.Row="4" Margin="1,8,1,0">
+            <TextBlock x:Name="VersionLabel" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                       FontSize="11" Foreground="{DynamicResource Muted}" />
+            <TextBlock x:Name="PreviewHint" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{DynamicResource Muted}"
+                       Text="Vorschau: Änderungen bleiben nur bis zum Schließen in dieser Vorschau." />
+        </DockPanel>
         <local:TourCallout Grid.RowSpan="5" x:Name="TourOverlay" Panel.ZIndex="1" Visibility="Collapsed"
                            BackRequested="TourBack_Click" NextRequested="TourNext_Click" SkipRequested="TourDone_Click" />
     </Grid>
