@@ -93,6 +93,25 @@ public sealed class TimeStore
         command.ExecuteNonQuery();
     }
 
+    public DailyWorkTarget? GetDailyWorkTarget()
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "SELECT value FROM app_settings WHERE key = 'daily_work_target'");
+        return DailyWorkTarget.TryParse(command.ExecuteScalar() as string, out var target) ? target : null;
+    }
+
+    public void SetDailyWorkTarget(DailyWorkTarget? target)
+    {
+        using var db = Connect();
+        using var command = target is null
+            ? Command(db, null, "DELETE FROM app_settings WHERE key = 'daily_work_target'")
+            : Command(db, null, """
+                INSERT INTO app_settings (key, value) VALUES ('daily_work_target', $value)
+                ON CONFLICT (key) DO UPDATE SET value = excluded.value
+                """, ("$value", WorkCalendar.IndustrialHours(target.Duration)));
+        command.ExecuteNonQuery();
+    }
+
     public WorkSession? OpenSession()
     {
         using var db = Connect();

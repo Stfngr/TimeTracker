@@ -94,7 +94,10 @@
                         </StackPanel>
                         <TextBlock Text="Tagesübersicht" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </DockPanel>
-                    <TextBlock x:Name="DayTotal" Foreground="{StaticResource Accent}" FontWeight="SemiBold" Margin="0,5,0,8" />
+                    <StackPanel Margin="0,5,0,8">
+                        <TextBlock x:Name="DayTotal" Foreground="{StaticResource Accent}" FontWeight="SemiBold" />
+                        <TextBlock x:Name="DayBalance" Visibility="Collapsed" Margin="0,2,0,0" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="Nachtragen…" Click="Add_Click" />
                         <Button x:Name="EditButton" Content="Bearbeiten…" Click="Edit_Click" Margin="8,0,0,0" />

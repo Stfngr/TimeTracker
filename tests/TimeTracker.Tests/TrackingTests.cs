@@ -187,6 +187,24 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
+    public void DailyWorkTargetDefaultsToUnsetAndCanBeSavedChangedAndCleared()
+    {
+        var store = Open();
+        Assert.Null(store.GetDailyWorkTarget());
+        Assert.True(DailyWorkTarget.TryParse("7,75", out var target));
+        store.SetDailyWorkTarget(target);
+        var reopened = Open();
+        Assert.Equal(target, reopened.GetDailyWorkTarget());
+
+        Assert.True(DailyWorkTarget.TryParse("8", out var updated));
+        reopened.SetDailyWorkTarget(updated);
+        Assert.Equal(updated, Open().GetDailyWorkTarget());
+
+        reopened.SetDailyWorkTarget(null);
+        Assert.Null(Open().GetDailyWorkTarget());
+    }
+
+    [Fact]
     public void ExportHistoryAndFirstRecordedDaySurviveReopeningTheDatabase()
     {
         var store = Open();

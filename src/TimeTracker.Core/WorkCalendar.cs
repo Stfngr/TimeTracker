@@ -57,8 +57,13 @@ public sealed class WorkCalendar(TimeZoneInfo zone)
     private static string FormatMinutes(long minutes) => $"{minutes / 60:00}:{minutes % 60:00}";
 
     public static string IndustrialHours(TimeSpan duration) =>
-        Math.Round((decimal)duration.Ticks / TimeSpan.TicksPerHour, 2, MidpointRounding.AwayFromZero)
-            .ToString("0.00", CultureInfo.GetCultureInfo("de-DE"));
+        RoundedIndustrialHours(duration).ToString("0.00", CultureInfo.GetCultureInfo("de-DE"));
+
+    public static string SignedIndustrialHours(TimeSpan duration) =>
+        RoundedIndustrialHours(duration).ToString("+0.00;−0.00;0.00", CultureInfo.GetCultureInfo("de-DE"));
+
+    private static decimal RoundedIndustrialHours(TimeSpan duration) =>
+        Math.Round((decimal)duration.Ticks / TimeSpan.TicksPerHour, 2, MidpointRounding.AwayFromZero);
 }
 
 public static class CsvReport

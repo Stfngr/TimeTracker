@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private WorkSession? _running;
     private WorkSession? _recovery;
     private TimeSpan? _lastElapsed;
+    private DailyWorkTarget? _dailyTarget;
     private DateOnly _today;
     private DateOnly _selectedDay;
     private IReadOnlyList<WorkSession> _todaySessions = [];
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
     {
         _store = store;
         _calendar = calendar;
+        _dailyTarget = _store.GetDailyWorkTarget();
         _recovery = _store.OpenSession();
         InitializeComponent();
         _today = _calendar.DayOf(DateTimeOffset.UtcNow);
@@ -207,6 +209,15 @@ public partial class MainWindow : Window
         TodayIndustrial.Text = $"{WorkCalendar.IndustrialHours(todayTotal)} Industriestunden";
         var dayHours = _running is not null && _selectedDay == _today ? WorkCalendar.Live(selectedTotal) : WorkCalendar.HoursMinutes(selectedTotal);
         DayTotal.Text = $"{dayHours} h  ·  {WorkCalendar.IndustrialHours(selectedTotal)} Industriestunden";
+        if (_dailyTarget is { } target && target.BalanceFor(_selectedDay, selectedTotal) is { } balance)
+        {
+            DayBalance.Text = $"Soll: {WorkCalendar.IndustrialHours(target.Duration)} h  ·  Saldo: {WorkCalendar.SignedIndustrialHours(balance)} h";
+            DayBalance.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DayBalance.Visibility = Visibility.Collapsed;
+        }
         StartButton.IsEnabled = _running is null && _recovery is null;
         StopButton.IsEnabled = _running is not null;
         NoteBox.IsEnabled = _running is not null;
@@ -333,7 +344,7 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
         var darkMode = _store.DarkModeEnabled();
-        var dialog = new OptionsDialog(WindowsStartup.Enabled, darkMode, _running is not null) { Owner = this };
+        var dialog = new OptionsDialog(WindowsStartup.Enabled, darkMode, _dailyTarget, _running is not null) { Owner = this };
         if (dialog.ShowDialog() != true || _quitting)
             return;
 
@@ -352,6 +363,12 @@ public partial class MainWindow : Window
         {
             _store.SetDarkMode(dialog.DarkModeEnabled);
             ((App)Application.Current).ApplyTheme(dialog.DarkModeEnabled);
+        }
+        if (dialog.DailyTarget != _dailyTarget)
+        {
+            _store.SetDailyWorkTarget(dialog.DailyTarget);
+            _dailyTarget = dialog.DailyTarget;
+            Render(DateTimeOffset.UtcNow);
         }
     });
 

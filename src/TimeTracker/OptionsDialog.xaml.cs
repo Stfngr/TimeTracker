@@ -35,7 +35,7 @@ public partial class OptionsDialog : Window
         ModeBox.SelectedIndex = (int)ReportMode.Month;
     }
 
-    public OptionsDialog(bool startupEnabled, bool darkModeEnabled, bool isTracking = false)
+    public OptionsDialog(bool startupEnabled, bool darkModeEnabled, DailyWorkTarget? dailyTarget, bool isTracking)
     {
         InitializeComponent();
         _settings = true;
@@ -44,6 +44,7 @@ public partial class OptionsDialog : Window
         SettingsOptions.Visibility = Visibility.Visible;
         StartupBox.IsChecked = startupEnabled;
         DarkModeBox.IsChecked = darkModeEnabled;
+        DailyTargetBox.Text = dailyTarget is null ? "" : WorkCalendar.IndustrialHours(dailyTarget.Duration);
         DeleteDatabaseButton.IsEnabled = !isTracking;
         if (isTracking)
             DeleteDatabaseHint.Text = "Stoppe zuerst die laufende Zeiterfassung, um die Datenbank löschen zu können.";
@@ -54,6 +55,7 @@ public partial class OptionsDialog : Window
     public bool IncludeNotes => IncludeNotesBox.IsChecked == true;
     public bool StartupEnabled => StartupBox.IsChecked == true;
     public bool DarkModeEnabled => DarkModeBox.IsChecked == true;
+    public DailyWorkTarget? DailyTarget { get; private set; }
     public bool DeleteDatabaseRequested { get; private set; }
 
     private void DeleteDatabase_Click(object sender, RoutedEventArgs e)
@@ -103,6 +105,18 @@ public partial class OptionsDialog : Window
             UpdatePeriod();
             if (Period is null)
                 return;
+        }
+        else
+        {
+            if (!DailyWorkTarget.TryParse(DailyTargetBox.Text, out var target))
+            {
+                Error.Text = "Bitte gib eine Sollzeit von 0,01 bis 24,00 mit höchstens zwei Nachkommastellen ein oder lass das Feld leer.";
+                Error.Visibility = Visibility.Visible;
+                DailyTargetBox.Focus();
+                DailyTargetBox.SelectAll();
+                return;
+            }
+            DailyTarget = target;
         }
         DialogResult = true;
     }
