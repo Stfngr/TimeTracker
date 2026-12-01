@@ -17,7 +17,7 @@
                 <Button x:Name="ReportButton" Content="Report exportieren…" Click="Export_Click" Margin="0,0,8,0" />
                 <Button x:Name="SettingsButton" Content="Einstellungen…" Click="Settings_Click" />
             </StackPanel>
-            <TextBlock Text="Arbeitszeit" FontSize="27" FontWeight="SemiBold" />
+            <TextBlock x:Name="WindowHeading" Text="Arbeitszeit" FontSize="27" FontWeight="SemiBold" HorizontalAlignment="Left" />
         </DockPanel>
 
         <WrapPanel Grid.Row="1" x:Name="PreviewActions" Visibility="Collapsed" Margin="0,0,0,8">
@@ -97,8 +97,16 @@
                         <TextBlock Text="Tagesübersicht" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </DockPanel>
                     <StackPanel Margin="0,5,0,8">
-                        <TextBlock x:Name="DayTotal" Foreground="{StaticResource Accent}" FontWeight="SemiBold" />
-                        <TextBlock x:Name="DayBalance" Visibility="Collapsed" Margin="0,2,0,0" />
+                        <StackPanel.Resources>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Style>
+                        </StackPanel.Resources>
+                        <TextBlock x:Name="DayTotal" />
+                        <TextBlock x:Name="DayTargets" Visibility="Collapsed" Margin="0,2,0,0">
+                            <Run x:Name="DayTarget" /><Run x:Name="DayBalance" />
+                        </TextBlock>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="AddButton" Content="Nachtragen…" Click="Add_Click" />
@@ -135,8 +143,9 @@
                 </Expander>
             </Grid>
         </Border>
-        <TextBlock Grid.Row="4" x:Name="TrayHint" Margin="1,10,0,0" HorizontalAlignment="Left" TextWrapping="Wrap"
-                   Foreground="{DynamicResource Muted}" Text="Beim Schließen bleibt TimeTracker im Infobereich erreichbar. Zum Beenden das Uhrsymbol rechts anklicken." />
+        <TextBlock Grid.Row="4" x:Name="PreviewHint" Margin="1,10,0,0" HorizontalAlignment="Left" TextWrapping="Wrap"
+                   Visibility="Collapsed" Foreground="{DynamicResource Muted}"
+                   Text="Vorschau: Änderungen bleiben nur bis zum Schließen in dieser Vorschau." />
         <local:TourCallout Grid.RowSpan="5" x:Name="TourOverlay" Panel.ZIndex="1" Visibility="Collapsed"
                            BackRequested="TourBack_Click" NextRequested="TourNext_Click" SkipRequested="TourDone_Click" />
     </Grid>
