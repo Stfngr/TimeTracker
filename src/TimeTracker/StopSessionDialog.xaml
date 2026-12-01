@@ -10,6 +10,7 @@
         <StackPanel Orientation="Horizontal">
             <DatePicker x:Name="EndDate" AutomationProperties.Name="Enddatum" Margin="0,0,8,0" />
             <local:TimePicker x:Name="EndTime" Style="{StaticResource ActionControlSize}" AutomationProperties.Name="Endzeit" />
+            <local:HelpBadge Topic="Tatsächliches Ende" Explanation="Wähle das Datum sowie Stunde und Minute, zu der du aufgehört hast. Jetzt stoppen nimmt stattdessen die aktuelle Uhrzeit." />
         </StackPanel>
         <TextBlock x:Name="Error" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">

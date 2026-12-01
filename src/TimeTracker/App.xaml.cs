@@ -20,12 +20,19 @@ public partial class App : Application
     private Forms.ContextMenuStrip? _menu;
     private ResourceDictionary? _palette;
     private bool _darkMode;
+    private TimeStore? _store;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         try
         {
+            if (IsTourPreview(e.Args))
+            {
+                StartTourPreview();
+                return;
+            }
+
             _instance = new Mutex(false, @"Local\TimeTracker.Arbeitszeit");
             try { _ownsInstance = _instance.WaitOne(0); }
             catch (AbandonedMutexException) { _ownsInstance = true; }
@@ -39,9 +46,11 @@ public partial class App : Application
 
             var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TimeTracker");
             Directory.CreateDirectory(folder);
-            var store = new TimeStore(Path.Combine(folder, "arbeitszeit.sqlite"));
-            ApplyTheme(store.DarkModeEnabled());
-            var window = new MainWindow(store, new WorkCalendar(TimeZoneInfo.Local));
+            _store = new TimeStore(Path.Combine(folder, "arbeitszeit.sqlite"));
+            ApplyTheme(_store.DarkModeEnabled());
+            using var preferences = Registry.CurrentUser.OpenSubKey(@"Software\TimeTracker");
+            Version.TryParse(preferences?.GetValue("TourUpgradeBaseline") as string, out var baseline);
+            var window = new MainWindow(_store, new WorkCalendar(TimeZoneInfo.Local), previousInstalledVersion: baseline);
             MainWindow = window;
             CreateTray(window);
             if (!e.Args.Contains("--tray"))
@@ -52,6 +61,34 @@ public partial class App : Application
             MessageBox.Show($"TimeTracker konnte nicht gestartet werden.\n\n{ex.Message}", "TimeTracker", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    private static bool IsTourPreview(string[] args)
+    {
+#if TOUR_PREVIEW
+        return true;
+#else
+        return args.Contains("--tour-preview");
+#endif
+    }
+
+    private void StartTourPreview()
+    {
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
+        _store = TimeStore.CreateInMemory();
+        var now = DateTimeOffset.UtcNow;
+        var calendar = new WorkCalendar(TimeZoneInfo.Local);
+        var todayStart = calendar.StartOf(calendar.DayOf(now));
+        if (now - todayStart >= TimeSpan.FromMinutes(30))
+        {
+            var demoStart = now - TimeSpan.FromMinutes(Math.Min(115, (now - todayStart).TotalMinutes));
+            _store.Save(null, demoStart, now.AddMinutes(-15), "Beispiel: Projektplanung");
+        }
+        _store.Save(null, todayStart.AddHours(-8), todayStart.AddHours(-6), "Beispiel: Teammeeting");
+        ApplyTheme(darkMode: false);
+        var window = new MainWindow(_store, calendar, preview: true);
+        MainWindow = window;
+        window.ShowFromTray();
     }
 
     internal void ApplyTheme(bool darkMode)
@@ -133,6 +170,7 @@ public partial class App : Application
         if (_ownsInstance)
             _instance?.ReleaseMutex();
         _instance?.Dispose();
+        _store?.Dispose();
         base.OnExit(e);
     }
 
@@ -169,7 +207,7 @@ internal static class WindowsStartup
         var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Der Programmpfad wurde nicht gefunden.");
         var command = $"\"{exe}\"";
         if (Path.GetFileName(exe).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-            command += $" \"{typeof(App).Assembly.Location}\"";
+            command += $" \"{Path.Combine(AppContext.BaseDirectory, "TimeTracker.dll")}\"";
         using var key = Registry.CurrentUser.CreateSubKey(RegistryPath);
         key.SetValue(Entry, $"{command} --tray");
     }

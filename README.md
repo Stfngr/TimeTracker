@@ -41,6 +41,12 @@ Starte `TimeTracker.exe` im erzeugten `publish`-Ordner. Wenn du den Ordner nach 
 - **Mit Windows starten** ist standardmäßig aus und lässt sich in den Einstellungen aktivieren. Der Autostart führt in den Infobereich und beginnt keine Erfassung.
 - Unter **Einstellungen → Datenverwaltung → Datenbank löschen…** kannst du alle Arbeitszeiten und Notizen, die Report-Historie sowie die gespeicherten Einstellungen für Dunkelmodus und Sollzeit entfernen. Stoppe zuerst die Erfassung und bestätige mit `LÖSCHEN`. Diese Aktion lässt sich nicht rückgängig machen. TimeTracker beendet sich und legt beim nächsten Start eine leere Datenbank an. CSV-Exporte und die Windows-Autostart-Einstellung bleiben unverändert.
 
+## Einführung und Vorschau
+
+Beim ersten Öffnen führt **Los geht’s** durch die Bedienung. Nach einem Update zeigt TimeTracker nur Neuerungen seit der zuletzt bestätigten Einführung beziehungsweise der zuvor installierten Version. Über **Alles überspringen** kannst du die automatische Einführung abschließen; über **Einstellungen → Einführung erneut starten** zeigst du jederzeit wieder alle Schritte an. Die ⓘ-Symbole sind auch ohne Tour verfügbar.
+
+Erstelle die portable Windows-x64-Vorschau mit `./scripts/Build-TourPreview.ps1`. Entpacke `artifacts/TimeTracker-TourPreview-win-x64.zip` und starte `TimeTracker-TourPreview.exe`. Du kannst Erststart, Update von 1.2.0 und Wiederholung simulieren. Die Vorschau kann neben einer regulären Installation laufen, verwendet nur flüchtige Beispieldaten und schreibt keine Arbeitszeitdatenbank, Autostart-Einstellung oder CSV-Datei.
+
 ## Tests und Releases
 
 ```powershell

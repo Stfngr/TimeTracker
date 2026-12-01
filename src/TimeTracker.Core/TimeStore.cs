@@ -3,15 +3,43 @@ using Microsoft.Data.Sqlite;
 
 namespace TimeTracker.Core;
 
-public sealed class TimeStore
+public sealed class TimeStore : IDisposable
 {
-    private readonly string _databasePath;
     private readonly string _connectionString;
+    private readonly string? _databasePath;
+    private readonly SqliteConnection? _memoryAnchor;
 
     public TimeStore(string path)
     {
         _databasePath = Path.GetFullPath(path);
         _connectionString = new SqliteConnectionStringBuilder { DataSource = _databasePath, DefaultTimeout = 2 }.ToString();
+        Initialize();
+    }
+
+    private TimeStore(SqliteConnectionStringBuilder options)
+    {
+        _connectionString = options.ToString();
+        _memoryAnchor = Connect();
+        try { Initialize(); }
+        catch
+        {
+            _memoryAnchor.Dispose();
+            throw;
+        }
+    }
+
+    public static TimeStore CreateInMemory() => new(new SqliteConnectionStringBuilder
+    {
+        DataSource = Guid.NewGuid().ToString("N"),
+        Mode = SqliteOpenMode.Memory,
+        Cache = SqliteCacheMode.Shared,
+        Pooling = false,
+    });
+
+    public void Dispose() => _memoryAnchor?.Dispose();
+
+    private void Initialize()
+    {
         using var db = Connect();
         using var tx = db.BeginTransaction();
         using var command = Command(db, tx, """
@@ -48,6 +76,9 @@ public sealed class TimeStore
 
     public void DeleteDatabase()
     {
+        if (_databasePath is null)
+            throw new InvalidOperationException("Die Vorschau verwendet keine Datenbankdatei.");
+
         using (var pooled = new SqliteConnection(_connectionString))
             SqliteConnection.ClearPool(pooled);
 
@@ -90,6 +121,23 @@ public sealed class TimeStore
             INSERT INTO app_settings (key, value) VALUES ('dark_mode', $value)
             ON CONFLICT (key) DO UPDATE SET value = excluded.value
             """, ("$value", enabled ? "1" : "0"));
+        command.ExecuteNonQuery();
+    }
+
+    public Version? GetGuidedTourVersion()
+    {
+        using var db = Connect();
+        using var command = Command(db, null, "SELECT value FROM app_settings WHERE key = 'guided_tour_version'");
+        return Version.TryParse(command.ExecuteScalar() as string, out var version) ? version : null;
+    }
+
+    public void SetGuidedTourVersion(Version version)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, """
+            INSERT INTO app_settings (key, value) VALUES ('guided_tour_version', $value)
+            ON CONFLICT (key) DO UPDATE SET value = excluded.value
+            """, ("$value", version.ToString()));
         command.ExecuteNonQuery();
     }
 
