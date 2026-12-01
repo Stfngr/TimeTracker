@@ -1,5 +1,7 @@
 # TimeTracker
 
+[![Security scans](https://github.com/Stfngr/TimeTracker/actions/workflows/security-scans.yml/badge.svg?branch=main&event=push)](https://github.com/Stfngr/TimeTracker/actions/workflows/security-scans.yml)
+
 Eine kleine Windows-App für die lokale Arbeitszeiterfassung. Sie verwendet WPF und SQLite; es ist kein Konto oder Server erforderlich.
 
 ## Installieren und aktualisieren
@@ -63,6 +65,12 @@ git push origin v1.0.0
 ```
 
 Ein manuell gepushtes Tag startet denselben Workflow [Windows release](.github/workflows/release.yml). Verwende für jede Veröffentlichung eine neue Version.
+
+### Sicherheitsprüfungen
+
+[Security scans](https://github.com/Stfngr/TimeTracker/actions/workflows/security-scans.yml) zeigt die CodeQL-Läufe für C# und GitHub Actions. Bei Pull Requests prüft zusätzlich Dependency Review neu eingeführte Abhängigkeiten auf bekannte Schwachstellen. Dependabot meldet bekannte Schwachstellen in bestehenden Abhängigkeiten an die Maintainer.
+
+Vor jeder Veröffentlichung prüft ClamAV die Programmdateien und die fertige Setup-Datei. Ein Fund oder Scanfehler stoppt den Release-Workflow. Die Release-Notizen verlinken den konkreten Prüflauf. Ein Scan ohne Funde ist keine Garantie für Fehler- oder Schadsoftwarefreiheit.
 
 Mit lokal installiertem **Inno Setup 6** kannst du den Installer auch ohne GitHub bauen:
 

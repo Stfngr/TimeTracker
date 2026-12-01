@@ -56,12 +56,38 @@ jobs:
             throw "Inno Setup installation failed: $($process.ExitCode)."
           }
           "compiler=$compiler" >> $env:GITHUB_OUTPUT
-      - name: Build self-contained Windows installer
+      - name: Set up ClamAV and update malware signatures
+        id: clamav
+        shell: pwsh
+        run: |
+          $version = '1.5.5'
+          $package = "clamav-$version.win.x64"
+          $root = Join-Path $env:RUNNER_TEMP 'timetracker-clamav'
+          $database = Join-Path $root 'database'
+          $null = New-Item -ItemType Directory -Path $database -Force
+          $zip = Join-Path $root "$package.zip"
+          Invoke-WebRequest -Uri "https://github.com/Cisco-Talos/clamav/releases/download/clamav-$version/$package.zip" -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '90169f5e551010bfbd0208b50d9b2fa8988ef396cccbd46b0cc8cae03e22a4a4') {
+            throw 'ClamAV download did not match the pinned SHA-256.'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $root
+          $bin = Join-Path $root $package
+          $config = Join-Path $root 'freshclam.conf'
+          Set-Content -LiteralPath $config -Encoding ascii 'DatabaseMirror database.clamav.net'
+          & (Join-Path $bin 'freshclam.exe') "--config-file=$config" "--datadir=$database"
+          if ($LASTEXITCODE -ne 0) { throw "ClamAV signature update failed: $LASTEXITCODE" }
+          "scanner=$(Join-Path $bin 'clamscan.exe')" >> $env:GITHUB_OUTPUT
+          "database=$database" >> $env:GITHUB_OUTPUT
+      - name: Build and scan the self-contained Windows installer
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.number }}
           ISCC: ${{ steps.inno.outputs.compiler }}
-        run: ./scripts/Build-Installer.ps1 -Version $env:VERSION -CompilerPath $env:ISCC
+          CLAM_SCANNER: ${{ steps.clamav.outputs.scanner }}
+          CLAM_DATABASE: ${{ steps.clamav.outputs.database }}
+        run: |
+          if (-not $env:CLAM_SCANNER -or -not $env:CLAM_DATABASE) { throw 'ClamAV was not configured.' }
+          ./scripts/Build-Installer.ps1 -Version $env:VERSION -CompilerPath $env:ISCC -ClamScanPath $env:CLAM_SCANNER -ClamDatabasePath $env:CLAM_DATABASE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-installer
@@ -109,5 +135,6 @@ jobs:
             echo "Release $tag is already published."
             exit 0
           fi
+          scan_notes="ClamAV: keine Funde in den Programmdateien und im Installer. [Prüflauf]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
           gh release create "$tag" "$installer" "$installer.sha256" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "TimeTracker $VERSION"
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes "$scan_notes" --title "TimeTracker $VERSION"
