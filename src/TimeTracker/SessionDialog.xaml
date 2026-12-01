@@ -10,7 +10,8 @@
         </Style>
     </Window.Resources>
     <StackPanel Margin="18">
-        <TextBlock x:Name="Instructions" TextWrapping="Wrap" Margin="0,0,0,10" />
+        <TextBlock Text="Wähle Stunde und Minute für Start und Ende. Für einen Block über Mitternacht wähle das passende Enddatum."
+                   TextWrapping="Wrap" Margin="0,0,0,10" />
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="70" />
@@ -34,12 +35,9 @@
                      VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Notiz zum Arbeitsblock" />
         </StackPanel>
         <TextBlock x:Name="Error" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" Margin="0,8,0,0" />
-        <DockPanel Margin="0,12,0,0">
-            <Button x:Name="DiscardButton" DockPanel.Dock="Left" Content="Sitzung verwerfen…" Visibility="Collapsed" Click="Discard_Click" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Abbrechen" IsCancel="True" Margin="0,0,8,0" />
-                <Button Content="Speichern" IsDefault="True" Click="Save_Click" />
-            </StackPanel>
-        </DockPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Abbrechen" IsCancel="True" Margin="0,0,8,0" />
+            <Button Content="Speichern" IsDefault="True" Click="Save_Click" />
+        </StackPanel>
     </StackPanel>
 </Window>

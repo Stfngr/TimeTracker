@@ -1,0 +1,21 @@
+<Window x:Class="TimeTracker.StopSessionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:TimeTracker"
+        Title="Langen Arbeitsblock beenden" Width="590" SizeToContent="Height" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Language="de-DE">
+    <StackPanel Margin="18">
+        <TextBlock x:Name="Instructions" TextWrapping="Wrap" />
+        <Label Content="Tatsächliche Endzeit" Target="{Binding ElementName=EndDate}" Margin="0,12,0,0" />
+        <StackPanel Orientation="Horizontal">
+            <DatePicker x:Name="EndDate" AutomationProperties.Name="Enddatum" Margin="0,0,8,0" />
+            <local:TimePicker x:Name="EndTime" Style="{StaticResource ActionControlSize}" AutomationProperties.Name="Endzeit" />
+        </StackPanel>
+        <TextBlock x:Name="Error" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Weiterlaufen lassen" IsCancel="True" Margin="0,0,8,0" />
+            <Button Content="Jetzt stoppen" Click="StopNow_Click" Margin="0,0,8,0" />
+            <Button Content="Endzeit übernehmen" Click="UseEndTime_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

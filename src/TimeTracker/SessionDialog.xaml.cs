@@ -10,22 +10,15 @@ public partial class SessionDialog : Window
     private readonly TimeStore _store;
     private readonly WorkCalendar _calendar;
     private readonly WorkSession? _session;
-    private readonly bool _recovery;
 
     public SessionDialog(TimeStore store, WorkCalendar calendar, DateOnly day, WorkSession? session)
     {
         _store = store;
         _calendar = calendar;
         _session = session;
-        _recovery = session is { End: null };
         InitializeComponent();
 
-        Title = _recovery ? "Sitzung wiederherstellen" : session is null ? "Arbeitsblock nachtragen" : "Arbeitsblock bearbeiten";
-        Instructions.Text = _recovery
-            ? "Wähle die tatsächliche Endzeit aus oder verwirf die offene Sitzung."
-            : "Wähle Stunde und Minute für Start und Ende. Für einen Block über Mitternacht wähle das passende Enddatum.";
-        if (_recovery)
-            DiscardButton.Visibility = Visibility.Visible;
+        Title = session is null ? "Arbeitsblock nachtragen" : "Arbeitsblock bearbeiten";
         NoteBox.Text = session?.Note ?? "";
 
         var now = DateTimeOffset.UtcNow;
@@ -37,8 +30,8 @@ public partial class SessionDialog : Window
         var currentTime = new TimeOnly(current.Hour, current.Minute);
         var hourAgo = current.Hour > 0 ? currentTime.AddHours(-1) : TimeOnly.MinValue;
         StartTime.SelectedTime = session is not null ? LocalMinute(session.Start) : day == today ? hourAgo : new TimeOnly(9, 0);
-        EndTime.SelectedTime = _recovery ? null : session?.End is { } finish ? LocalMinute(finish) : day == today ? currentTime : new TimeOnly(17, 0);
-        Loaded += (_, _) => (_recovery ? EndTime : StartTime).FocusHours();
+        EndTime.SelectedTime = session?.End is { } finish ? LocalMinute(finish) : day == today ? currentTime : new TimeOnly(17, 0);
+        Loaded += (_, _) => StartTime.FocusHours();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -59,13 +52,6 @@ public partial class SessionDialog : Window
             _store.Save(_session?.Id, start, end, NoteBox.Text);
             NoteBox.Clear();
         });
-    }
-
-    private void Discard_Click(object sender, RoutedEventArgs e)
-    {
-        if (_session is not null && MessageBox.Show(this, "Offene Sitzung endgültig verwerfen?", Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
-            TrySave(() => _store.Delete(_session.Id));
     }
 
     private void TrySave(Action save)

@@ -20,7 +20,6 @@ public partial class MainWindow : Window
     private readonly WorkCalendar _calendar;
     private readonly DispatcherTimer _timer;
     private WorkSession? _running;
-    private WorkSession? _recovery;
     private TimeSpan? _lastElapsed;
     private DailyWorkTarget? _dailyTarget;
     private DateOnly _today;
@@ -35,8 +34,10 @@ public partial class MainWindow : Window
         _store = store;
         _calendar = calendar;
         _dailyTarget = _store.GetDailyWorkTarget();
-        _recovery = _store.OpenSession();
+        var running = _store.OpenSession();
         InitializeComponent();
+        NoteBox.Text = running?.Note ?? "";
+        _running = running;
         _today = _calendar.DayOf(DateTimeOffset.UtcNow);
         LoadDay(_today);
         DayPicker.DisplayDateEnd = _today.ToDateTime(TimeOnly.MinValue);
@@ -47,8 +48,6 @@ public partial class MainWindow : Window
         _timer.Tick += Tick;
         _timer.Start();
     }
-
-    public bool HasRecovery => _recovery is not null;
 
     public void ShowFromTray()
     {
@@ -71,7 +70,7 @@ public partial class MainWindow : Window
 
     public bool TryQuit() => _quitting || Guard(() =>
     {
-        StopRunning();
+        RetryUnsavedNoteDraft();
         PrepareForShutdown();
     });
 
@@ -88,11 +87,11 @@ public partial class MainWindow : Window
 
         try
         {
-            StopRunning();
+            RetryUnsavedNoteDraft();
         }
         catch (Exception ex) when (IsOperationError(ex))
         {
-            // Shutdown must not wait on a dialog; an open row can be recovered next time.
+            // Windows shutdown must not wait on a dialog. The persisted block remains open.
             Trace.TraceError(ex.ToString());
         }
     }
@@ -105,29 +104,27 @@ public partial class MainWindow : Window
 
     private void Stop_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        StopRunning();
-        RefreshSessions();
-    });
-
-    private void StopRunning()
-    {
         if (_running is not { } session)
             return;
         var now = DateTimeOffset.UtcNow;
-        if (now.ToUnixTimeSeconds() < session.Start.ToUnixTimeSeconds())
+        if (now < session.Start)
+            throw new InvalidOperationException("Die Systemzeit liegt vor dem erfassten Start. Bitte prüfe die Windows-Uhr und versuche es erneut.");
+
+        var end = now;
+        if (session.RequiresEndConfirmation(now))
         {
-            SaveNoteDraft(session.Id);
-            _recovery = session with { Note = NoteBox.Text };
-            _running = null;
-            Render(now);
-            return;
+            var dialog = new StopSessionDialog(_calendar, session.Start, now) { Owner = this };
+            if (dialog.ShowDialog() != true || _quitting || dialog.End is not { } confirmedEnd)
+                return;
+            end = confirmedEnd;
         }
-        _store.Stop(session, now, NoteBox.Text);
-        _lastElapsed = TimeSpan.FromSeconds(now.ToUnixTimeSeconds() - session.Start.ToUnixTimeSeconds());
+
+        _store.Stop(session, end, NoteBox.Text);
+        _lastElapsed = TimeSpan.FromSeconds(end.ToUnixTimeSeconds() - session.Start.ToUnixTimeSeconds());
         _running = null;
         ResetNoteEditor();
-        Render(now);
-    }
+        RefreshSessions();
+    });
 
     private void Tick(object? sender, EventArgs e)
     {
@@ -218,13 +215,12 @@ public partial class MainWindow : Window
         {
             DayBalance.Visibility = Visibility.Collapsed;
         }
-        StartButton.IsEnabled = _running is null && _recovery is null;
+        StartButton.IsEnabled = _running is null;
         StopButton.IsEnabled = _running is not null;
         NoteBox.IsEnabled = _running is not null;
         NoteStatus.Text = _running is null
-            ? (_recovery is null ? "Erfassung starten" : "Sitzung prüfen")
+            ? "Erfassung starten"
             : (_noteDraftFailed ? "Entwurf nicht gespeichert" : "Wird mit Stopp gespeichert");
-        RecoveryBanner.Visibility = _recovery is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Session_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateEditButtons();
@@ -241,23 +237,11 @@ public partial class MainWindow : Window
             Guard(() => OpenEditor(selected));
     }
 
-    private void Recover_Click(object sender, RoutedEventArgs e)
-    {
-        if (_recovery is { } session)
-            Guard(() => OpenEditor(session));
-    }
-
     private void OpenEditor(WorkSession? session)
     {
         var dialog = new SessionDialog(_store, _calendar, _selectedDay, session) { Owner = this };
-        if (dialog.ShowDialog() != true)
-            return;
-        if (session is { End: null })
-        {
-            _recovery = null;
-            ResetNoteEditor();
-        }
-        RefreshSessions();
+        if (dialog.ShowDialog() == true)
+            RefreshSessions();
     }
 
     private void Delete_Click(object sender, RoutedEventArgs e)
@@ -284,6 +268,12 @@ public partial class MainWindow : Window
             _noteDraftFailed = true;
             NoteStatus.ToolTip = ex.Message;
         }
+    }
+
+    private void RetryUnsavedNoteDraft()
+    {
+        if (_noteDraftFailed && _running is { } session)
+            SaveNoteDraft(session.Id);
     }
 
     private void SaveNoteDraft(long sessionId)
@@ -322,8 +312,8 @@ public partial class MainWindow : Window
         };
         if (file.ShowDialog(this) != true)
             return;
-        if (options.IncludeNotes && _noteDraftFailed && _running is { } running)
-            SaveNoteDraft(running.Id);
+        if (options.IncludeNotes)
+            RetryUnsavedNoteDraft();
         var now = DateTimeOffset.UtcNow;
         var sessions = _store.Sessions(_calendar.StartOf(period.From), _calendar.StartOf(period.Through.AddDays(1)));
         var legacyNotes = options.IncludeNotes ? _store.LegacyNotes(period.From, period.Through) : new Dictionary<DateOnly, string>();

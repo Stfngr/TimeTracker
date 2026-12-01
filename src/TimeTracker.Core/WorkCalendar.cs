@@ -3,7 +3,10 @@ using System.Text;
 
 namespace TimeTracker.Core;
 
-public sealed record WorkSession(long Id, DateTimeOffset Start, DateTimeOffset? End, string Note = "");
+public sealed record WorkSession(long Id, DateTimeOffset Start, DateTimeOffset? End, string Note = "")
+{
+    public bool RequiresEndConfirmation(DateTimeOffset now) => End is null && now - Start > TimeSpan.FromHours(12);
+}
 
 public sealed class WorkCalendar(TimeZoneInfo zone)
 {

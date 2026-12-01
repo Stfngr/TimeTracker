@@ -44,7 +44,7 @@ public partial class App : Application
             var window = new MainWindow(store, new WorkCalendar(TimeZoneInfo.Local));
             MainWindow = window;
             CreateTray(window);
-            if (!e.Args.Contains("--tray") || window.HasRecovery)
+            if (!e.Args.Contains("--tray"))
                 window.ShowFromTray();
         }
         catch (Exception ex)

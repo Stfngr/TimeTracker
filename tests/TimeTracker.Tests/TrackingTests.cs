@@ -45,20 +45,42 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void OpenSessionCountsOnlyIfItIsRunningAndCanBeRecovered()
+    public void OpenSessionResumesAfterReopeningAcrossMidnightAndCanEndAtAnEarlierTime()
     {
         var store = Open();
         var session = store.Start(At(23));
-        var snapshot = At(1).AddDays(1);
+        store.SaveOpenNote(session.Id, "Gespeicherter Entwurf");
+        var snapshot = At(13).AddDays(1);
         var nextDay = Day.AddDays(1);
-        var sessions = store.Sessions(At(0), At(0).AddDays(2));
-        Assert.Equal(TimeSpan.FromHours(1), _utc.Total(Day, sessions, snapshot, session.Id));
-        Assert.Equal(TimeSpan.FromHours(1), _utc.Total(nextDay, sessions, snapshot, session.Id));
+
+        var reopened = Open();
+        var resumed = Assert.IsType<WorkSession>(reopened.OpenSession());
+        Assert.Equal(session with { Note = "Gespeicherter Entwurf" }, resumed);
+        Assert.True(resumed.RequiresEndConfirmation(snapshot));
+        var sessions = reopened.Sessions(At(0), At(0).AddDays(2));
+        Assert.Equal(TimeSpan.FromHours(1), _utc.Total(Day, sessions, snapshot, resumed.Id));
+        Assert.Equal(TimeSpan.FromHours(13), _utc.Total(nextDay, sessions, snapshot, resumed.Id));
         Assert.Equal(TimeSpan.Zero, _utc.Total(nextDay, sessions, snapshot, null));
 
-        Open().Save(session.Id, session.Start, At(23, 30));
-        Assert.Null(store.OpenSession());
-        Assert.Empty(store.Sessions(At(0).AddDays(1), At(0).AddDays(2)));
+        var actualEnd = At(23, 30);
+        reopened.Stop(resumed, actualEnd, resumed.Note);
+        var persisted = Open();
+        Assert.Null(persisted.OpenSession());
+        Assert.Equal(resumed with { End = actualEnd }, Assert.Single(persisted.Sessions(At(0), At(0).AddDays(2))));
+        Assert.Empty(persisted.Sessions(At(0).AddDays(1), At(0).AddDays(2)));
+    }
+
+    [Theory]
+    [InlineData(43199, false)]
+    [InlineData(43200, false)]
+    [InlineData(43201, true)]
+    public void EndConfirmationIsRequiredOnlyAfterTwelveHours(int elapsedSeconds, bool expected)
+    {
+        var start = At(8);
+        var now = start.AddSeconds(elapsedSeconds);
+        var session = new WorkSession(1, start, null);
+        Assert.Equal(expected, session.RequiresEndConfirmation(now));
+        Assert.False((session with { End = now }).RequiresEndConfirmation(now));
     }
 
     [Fact]
