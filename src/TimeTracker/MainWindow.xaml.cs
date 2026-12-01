@@ -324,15 +324,14 @@ public partial class MainWindow : Window
         DayTotal.Text = $"{dayHours} h  ·  {WorkCalendar.IndustrialHours(selectedTotal)} Industriestunden";
         if (_dailyTarget is { } target && target.BalanceFor(_selectedDay, selectedTotal) is { } balance)
         {
-            DayTarget.Text = $"Soll: {WorkCalendar.IndustrialHours(target.Duration)} h  ·  ";
             DayBalance.Text = $"Saldo: {WorkCalendar.SignedIndustrialHours(balance)} h";
-            DayBalance.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty,
+            DayBalance.SetResourceReference(TextBlock.ForegroundProperty,
                 balance < TimeSpan.Zero ? "ErrorInk" : "TrackingActive");
-            DayTargets.Visibility = Visibility.Visible;
+            DayBalance.Visibility = Visibility.Visible;
         }
         else
         {
-            DayTargets.Visibility = Visibility.Collapsed;
+            DayBalance.Visibility = Visibility.Collapsed;
         }
         StartButton.IsEnabled = _running is null;
         StopButton.IsEnabled = _running is not null;

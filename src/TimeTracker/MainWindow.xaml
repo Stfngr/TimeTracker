@@ -104,9 +104,7 @@
                             </Style>
                         </StackPanel.Resources>
                         <TextBlock x:Name="DayTotal" />
-                        <TextBlock x:Name="DayTargets" Visibility="Collapsed" Margin="0,2,0,0">
-                            <Run x:Name="DayTarget" /><Run x:Name="DayBalance" />
-                        </TextBlock>
+                        <TextBlock x:Name="DayBalance" Visibility="Collapsed" Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="AddButton" Content="Nachtragen…" Click="Add_Click" />
