@@ -6,7 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ApplicationIcon>Assets/Clock.ico</ApplicationIcon>
-    <VersionPrefix>1.6.0</VersionPrefix>
+    <VersionPrefix>1.6.1</VersionPrefix>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TourPreview)' == 'true'">
     <DefineConstants>$(DefineConstants);TOUR_PREVIEW</DefineConstants>
@@ -14,5 +14,31 @@
   <ItemGroup>
     <Resource Include="Assets/Clock.ico" />
     <ProjectReference Include="../TimeTracker.Core/TimeTracker.Core.csproj" />
+    <Content Include="../../LICENSE;../../THIRD-PARTY-NOTICES.txt" Link="%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="../../licenses/*.txt" Link="licenses/%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
+
+  <!-- Ship the notices for the actual .NET runtime packs selected by the SDK. -->
+  <Target Name="IncludeRuntimeLicenses" AfterTargets="ComputeFilesToPublish" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_NetRuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <_DesktopRuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.WindowsDesktop.App'" />
+    </ItemGroup>
+    <Error Condition="'@(_NetRuntimePack)' == '' or '@(_DesktopRuntimePack)' == ''" Text="Required .NET runtime packs for license notices were not resolved." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_NetRuntimePack->'%(PackageDirectory)/LICENSE.TXT')" RelativePath="licenses/DotNet-Runtime-LICENSE.txt" CopyToPublishDirectory="Always" />
+      <ResolvedFileToPublish Include="@(_NetRuntimePack->'%(PackageDirectory)/THIRD-PARTY-NOTICES.TXT')" RelativePath="licenses/DotNet-Runtime-NOTICES.txt" CopyToPublishDirectory="Always" />
+      <ResolvedFileToPublish Include="@(_DesktopRuntimePack->'%(PackageDirectory)/LICENSE')" RelativePath="licenses/DotNet-WindowsDesktop-LICENSE.txt" CopyToPublishDirectory="Always" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="VerifyPublishedLicenses" AfterTargets="Publish">
+    <ItemGroup>
+      <_RequiredNotice Include="LICENSE;THIRD-PARTY-NOTICES.txt;licenses/DotNet-LICENSE.txt;licenses/PDFsharp-LICENSE.txt;licenses/PDFsharp-BigGustave-LICENSE.txt;licenses/SQLitePCLRaw-LICENSE.txt;licenses/SQLitePCLRaw-NOTICE.txt;licenses/WPF-NOTICES.txt;licenses/Windows-Forms-NOTICES.txt;licenses/Inno-Setup-LICENSE.txt" />
+      <_RequiredNotice Include="licenses/DotNet-Runtime-LICENSE.txt;licenses/DotNet-Runtime-NOTICES.txt;licenses/DotNet-WindowsDesktop-LICENSE.txt" Condition="'$(SelfContained)' == 'true'" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(PublishDir)%(_RequiredNotice.Identity)')" Text="Required license notice is missing from publish output: %(_RequiredNotice.Identity)" />
+  </Target>
 </Project>

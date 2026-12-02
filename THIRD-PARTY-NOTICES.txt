@@ -1,0 +1,54 @@
+TimeTracker – Third-party notices
+=================================
+
+TimeTracker's own code is licensed under the MIT License (see LICENSE).
+The following components retain their own licenses. The full texts below
+are included in the licenses/ directory of the distributed application.
+
+Application dependencies
+------------------------
+
+* PDFsharp 6.2.4 – MIT, Copyright (c) 2001-2026 empira Software GmbH.
+  See licenses/PDFsharp-LICENSE.txt and, for the bundled BigGustave PNG
+  reader (Unlicense), licenses/PDFsharp-BigGustave-LICENSE.txt.
+  Source: https://github.com/empira/PDFsharp/tree/v6.2.4
+
+* SQLitePCLRaw 2.1.13 (bundle_e_sqlite3, core, provider.e_sqlite3 and
+  lib.e_sqlite3) – Apache License 2.0, Copyright 2014-2024 SourceGear, LLC.
+  See licenses/SQLitePCLRaw-LICENSE.txt and licenses/SQLitePCLRaw-NOTICE.txt.
+  The upstream NOTICE covers multiple builds; this app ships e_sqlite3,
+  not SQLCipher. The SQLite engine itself is in the public domain:
+  https://www.sqlite.org/copyright.html
+  Source for the upstream license and notice:
+  https://github.com/ericsink/SQLitePCL.raw/tree/v2.1.12
+
+* Microsoft.Data.Sqlite, Microsoft.Data.Sqlite.Core,
+  Microsoft.Extensions.DependencyInjection.Abstractions,
+  Microsoft.Extensions.Logging.Abstractions and System.Security.Cryptography.Pkcs
+  – MIT, Copyright (c) Microsoft Corporation and .NET contributors.
+  See licenses/DotNet-LICENSE.txt.
+
+Self-contained Windows distributions
+------------------------------------
+
+* Microsoft.NETCore.App Runtime – MIT. See licenses/DotNet-Runtime-LICENSE.txt
+  and licenses/DotNet-Runtime-NOTICES.txt, copied from the runtime pack used
+  by the build.
+* Microsoft.WindowsDesktop.App Runtime (WPF and Windows Forms) – MIT.
+  See licenses/DotNet-WindowsDesktop-LICENSE.txt from the runtime pack and
+  licenses/WPF-NOTICES.txt and licenses/Windows-Forms-NOTICES.txt from the
+  upstream Windows Desktop source:
+  https://github.com/dotnet/dotnet/tree/8e0f8ed2312954727f8919d7d1c2f78b483b4ee7/src
+* The PDF export uses Arial installed on Windows; the font files are not
+  delivered with TimeTracker. Windows font embedding guidance:
+  https://learn.microsoft.com/en-us/typography/fonts/font-faq#document-embedding
+
+Installer, build and test tools
+------------------------------
+
+* The Windows installer is built with Inno Setup 6.7.4. The Inno Setup
+  license applies to the installer technology, not TimeTracker's code.
+  See licenses/Inno-Setup-LICENSE.txt and https://jrsoftware.org/.
+  Source: https://github.com/jrsoftware/issrc/tree/is-6_7_4
+* The .NET SDK, test packages (xUnit and the .NET Test SDK), and ClamAV
+  used in CI are not delivered as part of the app.

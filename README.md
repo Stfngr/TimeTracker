@@ -4,6 +4,10 @@
 
 Eine kleine Windows-App für die lokale Arbeitszeiterfassung. Sie verwendet WPF und SQLite; es ist kein Konto oder Server erforderlich.
 
+## Lizenz
+
+TimeTracker steht unter der [MIT-Lizenz](LICENSE) (Copyright © 2026 Stfngr). Die [Drittanbieter-Hinweise](THIRD-PARTY-NOTICES.txt) und zugehörigen Lizenztexte werden mit dem Installer und der portablen Ausgabe ausgeliefert.
+
 ## Installieren und aktualisieren
 
 1. Öffne [GitHub Releases](https://github.com/Stfngr/TimeTracker/releases) und lade `TimeTracker-Setup-<Version>-win-x64.exe` aus den Release-Dateien herunter. Das Repository ist öffentlich; für den Download ist kein GitHub-Konto nötig.

@@ -16,7 +16,8 @@ try {
 
     $exe = Join-Path $publish 'TimeTracker-TourPreview.exe'
     Move-Item -LiteralPath (Join-Path $publish 'TimeTracker.exe') -Destination $exe
-    Compress-Archive -LiteralPath $exe -DestinationPath $zip -Force
+    $contents = @($exe) + (@('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'licenses') | ForEach-Object { Join-Path $publish $_ })
+    Compress-Archive -LiteralPath $contents -DestinationPath $zip -Force
     Write-Host "Vorschau: $zip"
 } finally {
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
