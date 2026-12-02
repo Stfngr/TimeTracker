@@ -113,20 +113,10 @@ public partial class App : Application
 #pragma warning disable WPF0001 // WPF's Fluent theme switch is experimental in .NET 10.
         ThemeMode = theme == AppTheme.Dark ? ThemeMode.Dark : ThemeMode.Light;
 #pragma warning restore WPF0001
-        ApplyControlStyles();
-
-        var buttons = (Style)Resources[typeof(Button)];
-        if (theme == AppTheme.Noser)
-        {
-            var primary = new Style(typeof(Button), buttons);
-            foreach (var trigger in ((Style)palette["NoserPrimaryActionOverrides"]).Triggers)
-                primary.Triggers.Add(trigger);
-            buttons = primary;
-        }
-        Resources["PrimaryActionButtonStyle"] = buttons;
+        ApplyControlStyles(theme);
     }
 
-    private void ApplyControlStyles()
+    private void ApplyControlStyles(AppTheme theme)
     {
         var fluent = Resources.MergedDictionaries.FirstOrDefault(dictionary => dictionary.Contains(typeof(Button)));
         // Extend the active theme instead of replacing its control templates with the classic ones.
@@ -138,6 +128,14 @@ public partial class App : Application
             AddSetters(themed, custom);
             Resources[type] = themed;
         }
+
+        var primary = (Style)Resources[typeof(Button)];
+        if (theme == AppTheme.Noser && fluent?["AccentButtonStyle"] is Style accentButton)
+        {
+            primary = new Style(typeof(Button), accentButton);
+            AddSetters(primary, (Style)Resources["ButtonOverrides"]);
+        }
+        Resources["PrimaryActionButtonStyle"] = primary;
     }
 
     private static void AddSetters(Style target, Style source)

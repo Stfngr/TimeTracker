@@ -1,44 +1,92 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Brand orange and warm neutrals from https://www.noser.com/wp-content/themes/noser/style.css -->
-    <SolidColorBrush x:Key="WindowBackground" Color="#F6F2ED" />
-    <SolidColorBrush x:Key="Ink" Color="#272A2A" />
-    <SolidColorBrush x:Key="Muted" Color="#615A53" />
-    <SolidColorBrush x:Key="Accent" Color="#884600" />
-    <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="CardBorder" Color="#DAD5D5" />
-    <SolidColorBrush x:Key="TableLines" Color="#EBE2D8" />
+    <!-- Brand orange from https://www.noser.com/wp-content/themes/noser/style.css -->
+    <Color x:Key="NoserOrange">#FA9400</Color>
+    <Color x:Key="NoserInk">#321B0C</Color>
+    <Color x:Key="NoserAccent">#914100</Color>
+    <Color x:Key="NoserCream">#FFF5E8</Color>
+    <Color x:Key="NoserApricot">#FFE6CD</Color>
+    <Color x:Key="NoserHover">#FFD8B1</Color>
+    <Color x:Key="NoserPressed">#FFC38C</Color>
+    <Color x:Key="NoserDisabled">#F6E5D5</Color>
+    <Color x:Key="NoserBorder">#B47D53</Color>
+
+    <SolidColorBrush x:Key="WindowBackground" Color="#FFDFC0" />
+    <SolidColorBrush x:Key="Ink" Color="{StaticResource NoserInk}" />
+    <SolidColorBrush x:Key="Muted" Color="#69422B" />
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="CardBackground" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="CardBorder" Color="{StaticResource NoserBorder}" />
+    <SolidColorBrush x:Key="TableLines" Color="#E8BA90" />
     <SolidColorBrush x:Key="TrackingActive" Color="#137D49" />
     <SolidColorBrush x:Key="ErrorInk" Color="#9B2929" />
     <SolidColorBrush x:Key="WarningBackground" Color="#FFF1D1" />
-    <Color x:Key="NoserOrange">#FA9400</Color>
     <SolidColorBrush x:Key="ViewHeaderBackground" Color="{StaticResource NoserOrange}" />
     <Thickness x:Key="ViewHeaderPadding">12,10</Thickness>
     <SolidColorBrush x:Key="DayHeaderBackground" Color="{StaticResource NoserOrange}" />
-    <SolidColorBrush x:Key="DayHeaderForeground" Color="#272A2A" />
-    <SolidColorBrush x:Key="PrimaryActionHover" Color="#FFAD3D" />
-    <SolidColorBrush x:Key="PrimaryActionPressed" Color="#EB8600" />
-    <Style x:Key="NoserPrimaryActionOverrides" TargetType="Button">
-        <Style.Triggers>
-            <Trigger Property="IsEnabled" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ViewHeaderBackground}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-            </Trigger>
-            <MultiTrigger>
-                <MultiTrigger.Conditions>
-                    <Condition Property="IsEnabled" Value="True" />
-                    <Condition Property="IsMouseOver" Value="True" />
-                </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource PrimaryActionHover}" />
-            </MultiTrigger>
-            <MultiTrigger>
-                <MultiTrigger.Conditions>
-                    <Condition Property="IsEnabled" Value="True" />
-                    <Condition Property="IsPressed" Value="True" />
-                </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource PrimaryActionPressed}" />
-            </MultiTrigger>
-        </Style.Triggers>
-    </Style>
+    <SolidColorBrush x:Key="DayHeaderForeground" Color="{StaticResource NoserInk}" />
+    <SolidColorBrush x:Key="TourMarkerBackground" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="TourMarkerBorder" Color="{StaticResource NoserHover}" />
+    <Color x:Key="TourMarkerGlow">#FA9400</Color>
+
+    <!-- WPF .NET 10 Fluent resources: recolor the built-in templates without replacing them. -->
+    <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource NoserApricot}" />
+    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource NoserHover}" />
+    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource NoserPressed}" />
+    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="{StaticResource NoserDisabled}" />
+    <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#D5BCA5" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource NoserBorder}" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="AccentButtonBackground" Color="{StaticResource NoserOrange}" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#FFAD3D" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#EB8600" />
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="{StaticResource NoserInk}" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="{StaticResource NoserInk}" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="{StaticResource NoserInk}" />
+    <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="KeyboardFocusBorderColorBrush" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{StaticResource NoserAccent}" />
+
+    <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource NoserApricot}" />
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="{StaticResource NoserDisabled}" />
+    <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="{StaticResource NoserBorder}" />
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="{StaticResource NoserOrange}" />
+
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource NoserApricot}" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource NoserHover}" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource NoserPressed}" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource NoserBorder}" />
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource NoserBorder}" />
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{StaticResource NoserHover}" />
+    <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#7F3600" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#682C00" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="{StaticResource NoserAccent}" />
+
+    <SolidColorBrush x:Key="DatePickerBackground" Color="{StaticResource NoserApricot}" />
+    <SolidColorBrush x:Key="DatePickerBackgroundPointerOver" Color="{StaticResource NoserHover}" />
+    <SolidColorBrush x:Key="DatePickerBackgroundFocused" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="DatePickerPopupBackground" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="CalendarViewBackground" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="CalendarViewItemBackgroundPointerOver" Color="{StaticResource NoserHover}" />
+    <SolidColorBrush x:Key="CalendarViewSelectedBackground" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="CalendarViewSelectedBorderBrush" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="CalendarViewTodayBackground" Color="{StaticResource NoserAccent}" />
+
+    <Color x:Key="ControlFillColorDefault">#FFEDD9</Color>
+    <SolidColorBrush x:Key="DataGridColumnHeaderBackground" Color="{StaticResource NoserApricot}" />
+    <SolidColorBrush x:Key="DataGridHeaderBackground" Color="{StaticResource NoserApricot}" />
+    <SolidColorBrush x:Key="DataGridRowSelectedBackgroundThemeBrush" Color="{StaticResource NoserAccent}" />
+    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="{StaticResource NoserApricot}" />
+    <SolidColorBrush x:Key="ExpanderContentBackground" Color="{StaticResource NoserCream}" />
+    <SolidColorBrush x:Key="ToolTipBackgroundBrush" Color="{StaticResource NoserCream}" />
 </ResourceDictionary>
