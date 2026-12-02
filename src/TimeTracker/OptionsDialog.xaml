@@ -11,6 +11,7 @@
                 <ComboBoxItem Content="Hell" Tag="{x:Static core:AppTheme.Light}" />
                 <ComboBoxItem Content="Dunkel" Tag="{x:Static core:AppTheme.Dark}" />
                 <ComboBoxItem Content="Noser" Tag="{x:Static core:AppTheme.Noser}" />
+                <ComboBoxItem Content="08Eins" Tag="{x:Static core:AppTheme.ZeroEightEins}" />
             </ComboBox>
         </StackPanel>
         <CheckBox x:Name="StartupBox" Content="Mit Windows starten" />

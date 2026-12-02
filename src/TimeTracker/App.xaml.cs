@@ -116,10 +116,10 @@ public partial class App : Application
         ApplyControlStyles();
 
         var buttons = (Style)Resources[typeof(Button)];
-        if (theme == AppTheme.Noser)
+        if (theme is AppTheme.Noser or AppTheme.ZeroEightEins)
         {
             var primary = new Style(typeof(Button), buttons);
-            foreach (var trigger in ((Style)palette["NoserPrimaryActionOverrides"]).Triggers)
+            foreach (var trigger in ((Style)Resources["BrandedPrimaryActionOverrides"]).Triggers)
                 primary.Triggers.Add(trigger);
             buttons = primary;
         }

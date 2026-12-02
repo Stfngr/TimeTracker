@@ -17,6 +17,7 @@ jobs:
     runs-on: windows-2025
     outputs:
       version: ${{ steps.version.outputs.number }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -33,10 +34,15 @@ jobs:
           } else {
             (Get-Content -Raw -LiteralPath '.github/release-version').Trim()
           }
-          if ($tag -cnotmatch '\Av(?<number>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))\z') {
-            throw 'Expected a release version in the form v1.2.3.'
+          $pattern = '\Av(?<number>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))'
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $pattern += '(?:-preview)?'
+          }
+          if ($tag -cnotmatch ($pattern + '\z')) {
+            throw 'Expected v1.2.3, or v1.2.3-preview for a pushed tag.'
           }
           "number=$($Matches.number)" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
       - name: Run tests
         run: dotnet test TimeTracker.slnx -c Release
       - name: Install pinned Inno Setup compiler
@@ -112,10 +118,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
         run: |
           installer="TimeTracker-Setup-$VERSION-win-x64.exe"
           sha256sum --check "$installer.sha256"
-          tag="v$VERSION"
+          tag="$RELEASE_TAG"
+          release_flags=()
+          title="TimeTracker $VERSION"
+          if [[ "$tag" == *-preview ]]; then
+            release_flags+=(--prerelease --latest=false)
+            title+=" (Vorabrelease)"
+          fi
           if [[ "$GITHUB_REF_TYPE" == branch ]]; then
             endpoint="repos/$GITHUB_REPOSITORY/git/refs"
             # Use a lightweight tag on the tested merge commit. A tag written by this workflow's token does not start another run.
@@ -137,4 +150,4 @@ jobs:
           fi
           scan_notes="ClamAV: keine Funde in den Programmdateien und im Installer. [Prüflauf]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
           gh release create "$tag" "$installer" "$installer.sha256" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes "$scan_notes" --title "TimeTracker $VERSION"
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes "$scan_notes" --title "$title" "${release_flags[@]}"

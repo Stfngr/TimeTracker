@@ -192,11 +192,11 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void ThemeDefaultsToLightAndPersistsWhenSwitchingBetweenAllThreeOptions()
+    public void ThemeDefaultsToLightAndPersistsWhenSwitchingBetweenThemes()
     {
         var store = Open();
         Assert.Equal(AppTheme.Light, store.GetTheme());
-        foreach (var theme in new[] { AppTheme.Dark, AppTheme.Noser, AppTheme.Light })
+        foreach (var theme in new[] { AppTheme.Dark, AppTheme.Noser, AppTheme.ZeroEightEins, AppTheme.Light })
         {
             store.SetTheme(theme);
             Assert.Equal(theme, Open().GetTheme());

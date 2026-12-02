@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="WindowBackground" Color="#F6F8EF" />
+    <SolidColorBrush x:Key="Ink" Color="#272A2A" />
+    <SolidColorBrush x:Key="Muted" Color="#565C4D" />
+    <SolidColorBrush x:Key="Accent" Color="#405500" />
+    <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CardBorder" Color="#D6DBCC" />
+    <SolidColorBrush x:Key="TableLines" Color="#E3E8D8" />
+    <SolidColorBrush x:Key="TrackingActive" Color="#137D49" />
+    <SolidColorBrush x:Key="ErrorInk" Color="#9B2929" />
+    <SolidColorBrush x:Key="WarningBackground" Color="#FFF1D1" />
+    <Color x:Key="BrandLime">#C6FF00</Color>
+    <SolidColorBrush x:Key="ViewHeaderBackground" Color="{StaticResource BrandLime}" />
+    <Thickness x:Key="ViewHeaderPadding">12,10</Thickness>
+    <SolidColorBrush x:Key="DayHeaderBackground" Color="{StaticResource BrandLime}" />
+    <SolidColorBrush x:Key="DayHeaderForeground" Color="#272A2A" />
+    <SolidColorBrush x:Key="PrimaryActionHover" Color="#D8FF55" />
+    <SolidColorBrush x:Key="PrimaryActionPressed" Color="#ADD900" />
+</ResourceDictionary>

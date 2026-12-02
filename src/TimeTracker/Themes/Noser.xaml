@@ -18,27 +18,4 @@
     <SolidColorBrush x:Key="DayHeaderForeground" Color="#272A2A" />
     <SolidColorBrush x:Key="PrimaryActionHover" Color="#FFAD3D" />
     <SolidColorBrush x:Key="PrimaryActionPressed" Color="#EB8600" />
-    <Style x:Key="NoserPrimaryActionOverrides" TargetType="Button">
-        <Style.Triggers>
-            <Trigger Property="IsEnabled" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ViewHeaderBackground}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-            </Trigger>
-            <MultiTrigger>
-                <MultiTrigger.Conditions>
-                    <Condition Property="IsEnabled" Value="True" />
-                    <Condition Property="IsMouseOver" Value="True" />
-                </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource PrimaryActionHover}" />
-            </MultiTrigger>
-            <MultiTrigger>
-                <MultiTrigger.Conditions>
-                    <Condition Property="IsEnabled" Value="True" />
-                    <Condition Property="IsPressed" Value="True" />
-                </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource PrimaryActionPressed}" />
-            </MultiTrigger>
-        </Style.Triggers>
-    </Style>
 </ResourceDictionary>

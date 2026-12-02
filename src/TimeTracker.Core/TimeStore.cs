@@ -113,6 +113,7 @@ public sealed class TimeStore : IDisposable
             "light" => AppTheme.Light,
             "dark" => AppTheme.Dark,
             "noser" => AppTheme.Noser,
+            "08eins" => AppTheme.ZeroEightEins,
             _ => reader.GetValue(1) is "1" ? AppTheme.Dark : AppTheme.Light,
         };
     }
@@ -124,6 +125,7 @@ public sealed class TimeStore : IDisposable
             AppTheme.Light => "light",
             AppTheme.Dark => "dark",
             AppTheme.Noser => "noser",
+            AppTheme.ZeroEightEins => "08eins",
             _ => throw new ArgumentOutOfRangeException(nameof(theme)),
         };
         using var db = Connect();
