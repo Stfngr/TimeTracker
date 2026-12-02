@@ -6,9 +6,11 @@ Eine kleine Windows-App für die lokale Arbeitszeiterfassung. Sie verwendet WPF 
 
 ## Installieren und aktualisieren
 
-1. Öffne [GitHub Releases](https://github.com/Stfngr/TimeTracker/releases) und lade `TimeTracker-Setup-<Version>-win-x64.exe` aus den Release-Dateien herunter. Für dieses private Repository brauchst du Zugriff über GitHub.
+1. Öffne [GitHub Releases](https://github.com/Stfngr/TimeTracker/releases) und lade `TimeTracker-Setup-<Version>-win-x64.exe` aus den Release-Dateien herunter. Das Repository ist öffentlich; für den Download ist kein GitHub-Konto nötig.
 2. Starte den Installer. Die App wird für deinen Benutzer installiert und ist danach im Windows-Startmenü verfügbar. Der Installer enthält .NET; eine separate Laufzeit und Administratorrechte sind nicht nötig. Unterstützt werden Windows 10 22H2 und Windows 11 (x64). Der Installer ist nicht signiert; Windows kann deshalb eine SmartScreen-Warnung zeigen.
 3. Für ein Update starte den neueren Installer. Er kann eine laufende TimeTracker-Instanz für das Update automatisch schliessen. Falls das nicht klappt, beende die App über **Uhrsymbol → Beenden**. Eine Deinstallation ist nicht nötig. Seit Version 1.3.0 bleibt ein laufender Arbeitsblock beim Beenden offen. Beim Wechsel von einer älteren Version beendet diese den Block noch.
+
+TimeTracker prüft online höchstens alle 12 Stunden, ob auf GitHub eine neuere stabile Version veröffentlicht wurde. Wenn ein Update verfügbar ist, führt der Hinweis neben der Versionsnummer zur GitHub-Release-Seite. TimeTracker lädt oder installiert nichts automatisch.
 
 **Deine Daten bleiben erhalten.** Die SQLite-Datenbank liegt unter `%LOCALAPPDATA%\TimeTracker\arbeitszeit.sqlite`, unabhängig vom Programmordner `%LOCALAPPDATA%\Programs\TimeTracker`. Installation, Update und Deinstallation ersetzen oder löschen die Datenbank nicht. Das gilt auch beim Umstieg von der losen `.exe`. Schließe TimeTracker vollständig, bevor du die Datei für eine Sicherung kopierst.
 

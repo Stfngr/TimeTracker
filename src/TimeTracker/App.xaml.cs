@@ -21,6 +21,7 @@ public partial class App : Application
     private ResourceDictionary? _palette;
     private bool _darkMode;
     private TimeStore? _store;
+    private UpdateNotifications? _updates;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -55,6 +56,7 @@ public partial class App : Application
             CreateTray(window);
             if (!e.Args.Contains("--tray"))
                 window.ShowFromTray();
+            _updates = new UpdateNotifications(_store, window);
         }
         catch (Exception ex)
         {
@@ -164,6 +166,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updates?.Dispose();
         _tray?.Dispose();
         _menu?.Dispose();
         _clockIcon?.Dispose();

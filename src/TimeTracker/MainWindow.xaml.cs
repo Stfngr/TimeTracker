@@ -66,6 +66,26 @@ public partial class MainWindow : Window
         _timer.Start();
     }
 
+    internal void ShowUpdate(Version? latest)
+    {
+        var available = latest is not null && latest > CurrentVersion;
+        UpdateLabel.Text = available ? $"Version {latest} verfügbar" : "";
+        UpdateNotice.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateLink_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(ReleaseCheck.ReleasesPage) { UseShellExecute = true });
+        }
+        catch (Win32Exception ex)
+        {
+            MessageBox.Show(this, $"Der Browser konnte nicht geöffnet werden.\n\n{ex.Message}", "TimeTracker",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     public void ShowFromTray()
     {
         if (!IsVisible)

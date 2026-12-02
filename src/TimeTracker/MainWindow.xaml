@@ -143,8 +143,15 @@
             </Grid>
         </Border>
         <DockPanel Grid.Row="4" Margin="1,8,1,0">
-            <TextBlock x:Name="VersionLabel" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
-                       FontSize="11" Foreground="{DynamicResource Muted}" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="UpdateNotice" Visibility="Collapsed" Margin="8,0,0,0" FontSize="12">
+                    <Hyperlink Click="UpdateLink_Click" Foreground="{DynamicResource Accent}" ToolTip="GitHub-Release im Browser öffnen">
+                        <Run x:Name="UpdateLabel" />
+                    </Hyperlink>
+                </TextBlock>
+                <TextBlock x:Name="VersionLabel" Margin="12,0,0,0" VerticalAlignment="Center"
+                           FontSize="11" Foreground="{DynamicResource Muted}" />
+            </StackPanel>
             <TextBlock x:Name="PreviewHint" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{DynamicResource Muted}"
                        Text="Vorschau: Änderungen bleiben nur bis zum Schließen in dieser Vorschau." />
         </DockPanel>

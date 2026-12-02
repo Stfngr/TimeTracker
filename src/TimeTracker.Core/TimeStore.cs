@@ -133,6 +133,36 @@ public sealed class TimeStore : IDisposable
         command.ExecuteNonQuery();
     }
 
+    internal ReleaseCheckState ReadReleaseCheck()
+    {
+        using var db = Connect();
+        using var command = Command(db, null, """
+            SELECT (SELECT value FROM app_settings WHERE key = 'release_last_attempt'),
+                   (SELECT value FROM app_settings WHERE key = 'release_latest_version')
+            """);
+        using var reader = command.ExecuteReader();
+        reader.Read();
+        DateTimeOffset? last = !reader.IsDBNull(0) && DateTimeOffset.TryParseExact(reader.GetString(0), "O",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var attempt) ? attempt : null;
+        Version? version = !reader.IsDBNull(1) && Version.TryParse(reader.GetString(1), out var latest) ? latest : null;
+        return new ReleaseCheckState(last, version);
+    }
+
+    internal void WriteReleaseAttempt(DateTimeOffset at) =>
+        WriteReleaseSetting("release_last_attempt", at.ToString("O", CultureInfo.InvariantCulture));
+
+    internal void WriteLatestReleaseVersion(Version version) => WriteReleaseSetting("release_latest_version", version.ToString());
+
+    private void WriteReleaseSetting(string key, string value)
+    {
+        using var db = Connect();
+        using var command = Command(db, null, """
+            INSERT INTO app_settings (key, value) VALUES ($key, $value)
+            ON CONFLICT (key) DO UPDATE SET value = excluded.value
+            """, ("$key", key), ("$value", value));
+        command.ExecuteNonQuery();
+    }
+
     public DailyWorkTarget? GetDailyWorkTarget()
     {
         using var db = Connect();
