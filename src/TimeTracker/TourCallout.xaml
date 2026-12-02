@@ -20,10 +20,10 @@
                 </DockPanel>
             </StackPanel>
         </Border>
-        <Border x:Name="Marker" Width="30" Height="30" CornerRadius="15" Background="#086CC0"
-                BorderBrush="#CDEFFF" BorderThickness="2" IsHitTestVisible="False">
+        <Border x:Name="Marker" Width="30" Height="30" CornerRadius="15" Background="{DynamicResource TourMarkerBackground}"
+                BorderBrush="{DynamicResource TourMarkerBorder}" BorderThickness="2" IsHitTestVisible="False">
             <Border.Effect>
-                <DropShadowEffect Color="#53BAFF" BlurRadius="19" ShadowDepth="0" Opacity="0.95" />
+                <DropShadowEffect Color="{DynamicResource TourMarkerGlow}" BlurRadius="19" ShadowDepth="0" Opacity="0.95" />
             </Border.Effect>
             <TextBlock Text="i" Foreground="White" FontSize="19" FontWeight="Bold" FontFamily="Segoe UI"
                        HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Tour-Hinweis" />

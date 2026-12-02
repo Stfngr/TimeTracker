@@ -14,4 +14,7 @@
     <SolidColorBrush x:Key="TrackingActive" Color="#73D6A1" />
     <SolidColorBrush x:Key="ErrorInk" Color="#FF9D9D" />
     <SolidColorBrush x:Key="WarningBackground" Color="#49371C" />
+    <SolidColorBrush x:Key="TourMarkerBackground" Color="#086CC0" />
+    <SolidColorBrush x:Key="TourMarkerBorder" Color="#CDEFFF" />
+    <Color x:Key="TourMarkerGlow">#53BAFF</Color>
 </ResourceDictionary>
