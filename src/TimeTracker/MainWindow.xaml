@@ -45,7 +45,8 @@
                         <TextBlock x:Name="TodayIndustrial" Foreground="{DynamicResource Muted}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="StartButton" Content="Start" Click="Start_Click" Margin="0,0,8,0" />
+                        <Button x:Name="StartButton" Content="Start" Click="Start_Click" Margin="0,0,8,0"
+                                Style="{DynamicResource PrimaryActionButtonStyle}" />
                         <Button x:Name="StopButton" Content="Stopp" Click="Stop_Click" />
                     </StackPanel>
                 </Grid>

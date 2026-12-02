@@ -5,12 +5,12 @@ namespace TimeTracker;
 
 public partial class OptionsDialog : Window
 {
-    public OptionsDialog(bool startupEnabled, bool darkModeEnabled, DailyWorkTarget? dailyTarget, bool isTracking, bool preview)
+    public OptionsDialog(bool startupEnabled, AppTheme theme, DailyWorkTarget? dailyTarget, bool isTracking, bool preview)
     {
         InitializeComponent();
         StartupBox.IsChecked = startupEnabled;
         StartupBox.IsEnabled = !preview;
-        DarkModeBox.IsChecked = darkModeEnabled;
+        ThemeBox.SelectedValue = theme;
         DailyTargetBox.Text = dailyTarget is null ? "" : WorkCalendar.IndustrialHours(dailyTarget.Duration);
         DeleteDatabaseButton.IsEnabled = !isTracking && !preview;
         if (preview)
@@ -20,7 +20,7 @@ public partial class OptionsDialog : Window
     }
 
     public bool StartupEnabled => StartupBox.IsChecked == true;
-    public bool DarkModeEnabled => DarkModeBox.IsChecked == true;
+    public AppTheme SelectedTheme => ThemeBox.SelectedValue is AppTheme theme ? theme : AppTheme.Light;
     public DailyWorkTarget? DailyTarget { get; private set; }
     public bool DeleteDatabaseRequested { get; private set; }
     public bool RestartTourRequested { get; private set; }

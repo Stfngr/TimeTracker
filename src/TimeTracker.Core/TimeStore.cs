@@ -99,20 +99,38 @@ public sealed class TimeStore : IDisposable
         File.Delete(_databasePath);
     }
 
-    public bool DarkModeEnabled()
-    {
-        using var db = Connect();
-        using var command = Command(db, null, "SELECT value FROM app_settings WHERE key = 'dark_mode'");
-        return command.ExecuteScalar() is "1";
-    }
-
-    public void SetDarkMode(bool enabled)
+    public AppTheme GetTheme()
     {
         using var db = Connect();
         using var command = Command(db, null, """
-            INSERT INTO app_settings (key, value) VALUES ('dark_mode', $value)
+            SELECT (SELECT value FROM app_settings WHERE key = 'theme'),
+                   (SELECT value FROM app_settings WHERE key = 'dark_mode')
+            """);
+        using var reader = command.ExecuteReader();
+        reader.Read();
+        return reader.GetValue(0) switch
+        {
+            "light" => AppTheme.Light,
+            "dark" => AppTheme.Dark,
+            "noser" => AppTheme.Noser,
+            _ => reader.GetValue(1) is "1" ? AppTheme.Dark : AppTheme.Light,
+        };
+    }
+
+    public void SetTheme(AppTheme theme)
+    {
+        var value = theme switch
+        {
+            AppTheme.Light => "light",
+            AppTheme.Dark => "dark",
+            AppTheme.Noser => "noser",
+            _ => throw new ArgumentOutOfRangeException(nameof(theme)),
+        };
+        using var db = Connect();
+        using var command = Command(db, null, """
+            INSERT INTO app_settings (key, value) VALUES ('theme', $value)
             ON CONFLICT (key) DO UPDATE SET value = excluded.value
-            """, ("$value", enabled ? "1" : "0"));
+            """, ("$value", value));
         command.ExecuteNonQuery();
     }
 

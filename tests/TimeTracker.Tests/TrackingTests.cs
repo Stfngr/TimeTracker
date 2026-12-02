@@ -192,15 +192,36 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void DarkModeDefaultsToOffAndPersistsInBothDirections()
+    public void ThemeDefaultsToLightAndPersistsWhenSwitchingBetweenAllThreeOptions()
     {
         var store = Open();
-        Assert.False(store.DarkModeEnabled());
-        store.SetDarkMode(true);
-        var reopened = Open();
-        Assert.True(reopened.DarkModeEnabled());
-        reopened.SetDarkMode(false);
-        Assert.False(Open().DarkModeEnabled());
+        Assert.Equal(AppTheme.Light, store.GetTheme());
+        foreach (var theme in new[] { AppTheme.Dark, AppTheme.Noser, AppTheme.Light })
+        {
+            store.SetTheme(theme);
+            Assert.Equal(theme, Open().GetTheme());
+        }
+    }
+
+    [Theory]
+    [InlineData("1", AppTheme.Dark)]
+    [InlineData("0", AppTheme.Light)]
+    public void LegacyDarkModeIsPreservedUntilAnExplicitThemeIsSaved(string legacyValue, AppTheme expected)
+    {
+        var store = Open();
+        using (var db = OpenFixtureConnection())
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = "INSERT INTO app_settings (key, value) VALUES ('dark_mode', $value)";
+            command.Parameters.AddWithValue("$value", legacyValue);
+            command.ExecuteNonQuery();
+        }
+
+        Assert.Equal(expected, store.GetTheme());
+        store.SetTheme(AppTheme.Noser);
+        Assert.Equal(AppTheme.Noser, Open().GetTheme());
+        store.SetTheme(AppTheme.Light);
+        Assert.Equal(AppTheme.Light, Open().GetTheme());
     }
 
     [Fact]
@@ -251,7 +272,7 @@ public sealed class TrackingTests : IDisposable
         }
         store.Save(null, At(8), At(9), "Notiz zum Arbeitsblock");
         AddLegacyNote(Day, "Frühere Tagesnotiz");
-        store.SetDarkMode(true);
+        store.SetTheme(AppTheme.Noser);
         File.WriteAllText(export, "CSV-Export");
         File.WriteAllText(backup, "Sicherung");
 
@@ -266,7 +287,7 @@ public sealed class TrackingTests : IDisposable
         var empty = Open();
         Assert.Empty(empty.Sessions(At(0), At(0).AddDays(1)));
         Assert.Empty(empty.LegacyNotes(Day, Day));
-        Assert.False(empty.DarkModeEnabled());
+        Assert.Equal(AppTheme.Light, empty.GetTheme());
     }
 
     [Fact]

@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Brand orange and warm neutrals from https://www.noser.com/wp-content/themes/noser/style.css -->
+    <SolidColorBrush x:Key="WindowBackground" Color="#F6F2ED" />
+    <SolidColorBrush x:Key="Ink" Color="#272A2A" />
+    <SolidColorBrush x:Key="Muted" Color="#615A53" />
+    <SolidColorBrush x:Key="Accent" Color="#884600" />
+    <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CardBorder" Color="#DAD5D5" />
+    <SolidColorBrush x:Key="TableLines" Color="#EBE2D8" />
+    <SolidColorBrush x:Key="TrackingActive" Color="#137D49" />
+    <SolidColorBrush x:Key="ErrorInk" Color="#9B2929" />
+    <SolidColorBrush x:Key="WarningBackground" Color="#FFF1D1" />
+    <SolidColorBrush x:Key="PrimaryActionBackground" Color="#FA9400" />
+    <SolidColorBrush x:Key="PrimaryActionHover" Color="#FFAD3D" />
+    <SolidColorBrush x:Key="PrimaryActionPressed" Color="#EB8600" />
+    <Style x:Key="NoserPrimaryActionOverrides" TargetType="Button">
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="True">
+                <Setter Property="Background" Value="{DynamicResource PrimaryActionBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            </Trigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsEnabled" Value="True" />
+                    <Condition Property="IsMouseOver" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource PrimaryActionHover}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsEnabled" Value="True" />
+                    <Condition Property="IsPressed" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource PrimaryActionPressed}" />
+            </MultiTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

@@ -16,7 +16,7 @@
         </DockPanel>
         <StackPanel Grid.Row="1" Margin="0,0,0,10">
             <WrapPanel>
-                <Label Content="Zeitraum" Target="{Binding ElementName=FilterBox}" VerticalAlignment="Center" />
+                <Label Content="Zeitraum" Target="{Binding ElementName=FilterBox}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <ComboBox x:Name="FilterBox" Width="96" VerticalContentAlignment="Center" SelectionChanged="Filter_Changed">
                     <ComboBoxItem Content="Monat" />
                     <ComboBoxItem Content="Woche" />

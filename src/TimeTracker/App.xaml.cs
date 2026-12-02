@@ -19,7 +19,7 @@ public partial class App : Application
     private Icon? _clockIcon;
     private Forms.ContextMenuStrip? _menu;
     private ResourceDictionary? _palette;
-    private bool _darkMode;
+    private AppTheme _theme;
     private TimeStore? _store;
     private UpdateNotifications? _updates;
 
@@ -48,7 +48,7 @@ public partial class App : Application
             var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TimeTracker");
             Directory.CreateDirectory(folder);
             _store = new TimeStore(Path.Combine(folder, "arbeitszeit.sqlite"));
-            ApplyTheme(_store.DarkModeEnabled());
+            ApplyTheme(_store.GetTheme());
             using var preferences = Registry.CurrentUser.OpenSubKey(@"Software\TimeTracker");
             Version.TryParse(preferences?.GetValue("TourUpgradeBaseline") as string, out var baseline);
             var window = new MainWindow(_store, new WorkCalendar(TimeZoneInfo.Local), previousInstalledVersion: baseline);
@@ -87,21 +87,20 @@ public partial class App : Application
             _store.Save(null, demoStart, now.AddMinutes(-15), "Beispiel: Projektplanung");
         }
         _store.Save(null, todayStart.AddHours(-8), todayStart.AddHours(-6), "Beispiel: Teammeeting");
-        ApplyTheme(darkMode: false);
+        ApplyTheme(AppTheme.Light);
         var window = new MainWindow(_store, calendar, preview: true);
         MainWindow = window;
         window.ShowFromTray();
     }
 
-    internal void ApplyTheme(bool darkMode)
+    internal void ApplyTheme(AppTheme theme)
     {
-        if (_palette is not null && _darkMode == darkMode)
+        if (_palette is not null && _theme == theme)
             return;
 
-        var name = darkMode ? "Dark" : "Light";
         var palette = new ResourceDictionary
         {
-            Source = new Uri($"/TimeTracker;component/Themes/{name}.xaml", UriKind.Relative),
+            Source = new Uri($"/TimeTracker;component/Themes/{theme}.xaml", UriKind.Relative),
         };
         var dictionaries = Resources.MergedDictionaries;
         if (_palette is null)
@@ -109,11 +108,21 @@ public partial class App : Application
         else
             dictionaries[dictionaries.IndexOf(_palette)] = palette;
         _palette = palette;
-        _darkMode = darkMode;
+        _theme = theme;
 #pragma warning disable WPF0001 // WPF's Fluent theme switch is experimental in .NET 10.
-        ThemeMode = darkMode ? ThemeMode.Dark : ThemeMode.Light;
+        ThemeMode = theme == AppTheme.Dark ? ThemeMode.Dark : ThemeMode.Light;
 #pragma warning restore WPF0001
         ApplyControlStyles();
+
+        var buttons = (Style)Resources[typeof(Button)];
+        if (theme == AppTheme.Noser)
+        {
+            var primary = new Style(typeof(Button), buttons);
+            foreach (var trigger in ((Style)palette["NoserPrimaryActionOverrides"]).Triggers)
+                primary.Triggers.Add(trigger);
+            buttons = primary;
+        }
+        Resources["PrimaryActionButtonStyle"] = buttons;
     }
 
     private void ApplyControlStyles()

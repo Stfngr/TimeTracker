@@ -1,10 +1,18 @@
 <Window x:Class="TimeTracker.OptionsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="clr-namespace:TimeTracker.Core;assembly=TimeTracker.Core"
         Title="Einstellungen" Width="490" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Language="de-DE">
     <StackPanel Margin="18">
-        <CheckBox x:Name="DarkModeBox" Content="Dunkelmodus aktivieren" Margin="0,0,0,14" />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+            <Label Content="Farbschema" Target="{Binding ElementName=ThemeBox}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox x:Name="ThemeBox" SelectedValuePath="Tag" Width="156" Height="34" VerticalContentAlignment="Center">
+                <ComboBoxItem Content="Hell" Tag="{x:Static core:AppTheme.Light}" />
+                <ComboBoxItem Content="Dunkel" Tag="{x:Static core:AppTheme.Dark}" />
+                <ComboBoxItem Content="Noser" Tag="{x:Static core:AppTheme.Noser}" />
+            </ComboBox>
+        </StackPanel>
         <CheckBox x:Name="StartupBox" Content="Mit Windows starten" />
         <TextBlock Text="TimeTracker öffnet nach der Anmeldung das Hauptfenster, ohne eine neue Erfassung zu starten."
                    Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />

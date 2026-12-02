@@ -448,8 +448,8 @@ public partial class MainWindow : Window
 
     private void Settings_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        var darkMode = _store.DarkModeEnabled();
-        var dialog = new OptionsDialog(!_preview && WindowsStartup.Enabled, darkMode, _dailyTarget, _running is not null, _preview) { Owner = this };
+        var theme = _store.GetTheme();
+        var dialog = new OptionsDialog(!_preview && WindowsStartup.Enabled, theme, _dailyTarget, _running is not null, _preview) { Owner = this };
         if (dialog.ShowDialog() != true || _quitting)
             return;
 
@@ -473,10 +473,10 @@ public partial class MainWindow : Window
 
         if (!_preview)
             WindowsStartup.Set(dialog.StartupEnabled);
-        if (dialog.DarkModeEnabled != darkMode)
+        if (dialog.SelectedTheme != theme)
         {
-            _store.SetDarkMode(dialog.DarkModeEnabled);
-            ((App)Application.Current).ApplyTheme(dialog.DarkModeEnabled);
+            _store.SetTheme(dialog.SelectedTheme);
+            ((App)Application.Current).ApplyTheme(dialog.SelectedTheme);
         }
         if (dialog.DailyTarget != _dailyTarget)
         {
