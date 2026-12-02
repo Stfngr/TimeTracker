@@ -10,10 +10,12 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <DockPanel Margin="0,0,0,14">
-            <Button x:Name="BackButton" DockPanel.Dock="Right" Width="Auto" Content="← Zurück zur Zeiterfassung" Click="Back_Click" />
-            <TextBlock Text="Arbeitszeitübersicht" FontSize="27" FontWeight="SemiBold" />
-        </DockPanel>
+        <Border x:Name="OverviewHeader" Style="{StaticResource ViewHeader}">
+            <DockPanel>
+                <Button x:Name="BackButton" DockPanel.Dock="Right" Width="Auto" Content="← Zurück zur Zeiterfassung" Click="Back_Click" />
+                <TextBlock Text="Arbeitszeitübersicht" FontSize="27" FontWeight="SemiBold" />
+            </DockPanel>
+        </Border>
         <StackPanel Grid.Row="1" Margin="0,0,0,10">
             <WrapPanel>
                 <Label Content="Zeitraum" Target="{Binding ElementName=FilterBox}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -67,8 +69,8 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.Resources>
                         <DataTemplate DataType="{x:Type core:OverviewDay}">
-                            <Border Background="{DynamicResource WindowBackground}" Padding="8,7" Margin="0,10,0,2">
-                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" />
+                            <Border Background="{DynamicResource DayHeaderBackground}" Padding="8,7" Margin="0,10,0,2">
+                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" Foreground="{DynamicResource DayHeaderForeground}" TextWrapping="Wrap" />
                             </Border>
                         </DataTemplate>
                         <DataTemplate DataType="{x:Type core:OverviewBlock}">

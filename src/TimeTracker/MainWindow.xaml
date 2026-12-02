@@ -13,13 +13,15 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <DockPanel Margin="0,0,0,14">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="ReportButton" Content="Arbeitszeitübersicht" Click="OpenOverview_Click" Margin="0,0,8,0" />
-                <Button x:Name="SettingsButton" Content="Einstellungen…" Click="Settings_Click" />
-            </StackPanel>
-            <TextBlock x:Name="WindowHeading" Text="Arbeitszeit" FontSize="27" FontWeight="SemiBold" HorizontalAlignment="Left" />
-        </DockPanel>
+        <Border x:Name="TrackingHeader" Style="{StaticResource ViewHeader}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="ReportButton" Content="Arbeitszeitübersicht" Click="OpenOverview_Click" Margin="0,0,8,0" />
+                    <Button x:Name="SettingsButton" Content="Einstellungen…" Click="Settings_Click" />
+                </StackPanel>
+                <TextBlock x:Name="WindowHeading" Text="Arbeitszeit" FontSize="27" FontWeight="SemiBold" HorizontalAlignment="Left" />
+            </DockPanel>
+        </Border>
 
         <WrapPanel Grid.Row="1" x:Name="PreviewActions" Visibility="Collapsed" Margin="0,0,0,8">
             <Button Content="Erststart simulieren" Width="Auto" Margin="0,0,8,0" Click="PreviewFirstRun_Click" />

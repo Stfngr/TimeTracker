@@ -11,13 +11,17 @@
     <SolidColorBrush x:Key="TrackingActive" Color="#137D49" />
     <SolidColorBrush x:Key="ErrorInk" Color="#9B2929" />
     <SolidColorBrush x:Key="WarningBackground" Color="#FFF1D1" />
-    <SolidColorBrush x:Key="PrimaryActionBackground" Color="#FA9400" />
+    <Color x:Key="NoserOrange">#FA9400</Color>
+    <SolidColorBrush x:Key="ViewHeaderBackground" Color="{StaticResource NoserOrange}" />
+    <Thickness x:Key="ViewHeaderPadding">12,10</Thickness>
+    <SolidColorBrush x:Key="DayHeaderBackground" Color="{StaticResource NoserOrange}" />
+    <SolidColorBrush x:Key="DayHeaderForeground" Color="#272A2A" />
     <SolidColorBrush x:Key="PrimaryActionHover" Color="#FFAD3D" />
     <SolidColorBrush x:Key="PrimaryActionPressed" Color="#EB8600" />
     <Style x:Key="NoserPrimaryActionOverrides" TargetType="Button">
         <Style.Triggers>
             <Trigger Property="IsEnabled" Value="True">
-                <Setter Property="Background" Value="{DynamicResource PrimaryActionBackground}" />
+                <Setter Property="Background" Value="{DynamicResource ViewHeaderBackground}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
                 <Setter Property="Foreground" Value="{DynamicResource Ink}" />
             </Trigger>

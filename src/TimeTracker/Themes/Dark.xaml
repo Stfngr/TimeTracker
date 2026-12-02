@@ -7,6 +7,10 @@
     <SolidColorBrush x:Key="CardBackground" Color="#1A2637" />
     <SolidColorBrush x:Key="CardBorder" Color="#394D67" />
     <SolidColorBrush x:Key="TableLines" Color="#34465F" />
+    <SolidColorBrush x:Key="ViewHeaderBackground" Color="Transparent" />
+    <Thickness x:Key="ViewHeaderPadding">0</Thickness>
+    <SolidColorBrush x:Key="DayHeaderBackground" Color="#101823" />
+    <SolidColorBrush x:Key="DayHeaderForeground" Color="#87C4FF" />
     <SolidColorBrush x:Key="TrackingActive" Color="#73D6A1" />
     <SolidColorBrush x:Key="ErrorInk" Color="#FF9D9D" />
     <SolidColorBrush x:Key="WarningBackground" Color="#49371C" />
