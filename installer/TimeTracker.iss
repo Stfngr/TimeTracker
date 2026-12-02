@@ -86,7 +86,7 @@ end;
 
 function InstalledRunCommand: String;
 begin
-  Result := '"' + ExpandConstant('{app}\TimeTracker.exe') + '" --tray';
+  Result := '"' + ExpandConstant('{app}\TimeTracker.exe') + '"';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

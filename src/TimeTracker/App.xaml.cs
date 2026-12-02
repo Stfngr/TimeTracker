@@ -209,6 +209,6 @@ internal static class WindowsStartup
         if (Path.GetFileName(exe).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
             command += $" \"{Path.Combine(AppContext.BaseDirectory, "TimeTracker.dll")}\"";
         using var key = Registry.CurrentUser.CreateSubKey(RegistryPath);
-        key.SetValue(Entry, $"{command} --tray");
+        key.SetValue(Entry, command);
     }
 }
