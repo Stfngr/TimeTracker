@@ -22,6 +22,7 @@ public sealed class GuidedTourTests
         Assert.Equal(new[] { "stop", "day", "settings" },
             GuidedTour.ForStartup(GuidedTour.FirstTourVersion, new Version(1, 2, 0)).Select(step => step.Anchor));
         Assert.Empty(GuidedTour.ForStartup(new Version(1, 4, 1), GuidedTour.FirstTourVersion));
+        Assert.Equal("report", Assert.Single(GuidedTour.ForStartup(new Version(1, 5, 0), new Version(1, 4, 3))).Anchor);
         Assert.Empty(GuidedTour.ForStartup(GuidedTour.FirstTourVersion, new Version(1, 5, 0)));
     }
 

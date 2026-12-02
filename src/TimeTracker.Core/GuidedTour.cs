@@ -13,7 +13,7 @@ public static class GuidedTour
         new("notes", "Notizen zum Arbeitsblock", "Schreib deine Notiz während der Erfassung. Beim Stoppen wird sie mit dem Arbeitsblock gespeichert."),
         new("day", "Tagesübersicht und Sollzeit", "Wähle ein Datum oder springe mit Heute zurück. Mit eingestellter Sollzeit siehst du werktags von Montag bis Freitag auch den Saldo.", new Version(1, 3, 0)),
         new("editing", "Arbeitsblöcke korrigieren", "Mit Nachtragen erfasst du einen vergessenen Block. Datum, Stunde und Minute wählst du im Dialog. Wähle einen vorhandenen Block in der Liste aus, um ihn zu bearbeiten oder zu löschen."),
-        new("report", "CSV-Report exportieren", "Exportiere einen Monat, einen freien Zeitraum oder alle noch nicht vollständig exportierten Tage. Notizen sind optional."),
+        new("report", "Arbeitszeitübersicht", "Zeige deine Arbeitsblöcke nach Tagen gruppiert: für einen Monat, eine Woche oder alle Einträge. Den gewählten Zeitraum kannst du als CSV oder PDF exportieren.", new Version(1, 5, 0)),
         new("settings", "Einführung und Hilfe", "Öffne die Einstellungen für Sollzeit, Dunkelmodus oder Autostart. Dort kannst du auch die komplette Einführung erneut starten.", FirstTourVersion),
         new("tray", "TimeTracker im Infobereich", "Beim Schließen des Fensters läuft TimeTracker im Infobereich weiter. Über das Uhrsymbol kannst du ihn wieder öffnen oder beenden. Ein offener Block bleibt dabei erhalten."),
     ];

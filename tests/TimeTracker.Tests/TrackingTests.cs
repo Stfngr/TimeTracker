@@ -98,42 +98,37 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void CsvOptionallyExportsBlockNotesWithTimesAndLegacyNotesSeparately()
+    public void CsvExportsTheVisibleBlocksAndMakesNotesOptional()
     {
         var store = Open();
         store.Save(null, At(8), At(9), "Erster Block; \"Fokus\"\nZweite Zeile");
         AddLegacyNote(Day, "=1+1; frühere Tagesnotiz");
+        AddLegacyNote(Day.AddDays(-1), "Tag ohne Arbeitsblock");
         var running = store.Start(At(10));
         store.SaveOpenNote(running.Id, "Entwurf");
-        var sessions = store.Sessions(At(0), At(0).AddDays(1));
-        var legacyNotes = store.LegacyNotes(Day, Day);
+        var overview = WorkOverview.Read(store, _utc, OverviewFilter.All, Day, At(16, 45));
         var report = Path.Combine(_folder, "report.csv");
 
-        CsvReport.Write(report, Day, Day, false, _utc, sessions, legacyNotes, At(16, 45), running.Id);
-        var timesOnly = File.ReadAllText(report);
-        Assert.Contains("2026-11-30;07:45;7,75", timesOnly);
-        Assert.DoesNotContain("Notiz", timesOnly);
-        Assert.DoesNotContain("Fokus", timesOnly);
+        OverviewCsv.Write(report, overview, false);
+        Assert.Equal(new[] { "Datum;Start;Ende;Industriestunden", "2026-11-30;08:00:00;09:00:00;1,00", "2026-11-30;10:00:00;Läuft;6,75" },
+            File.ReadAllLines(report));
 
-        CsvReport.Write(report, Day, Day, true, _utc, sessions, legacyNotes, At(16, 45), running.Id);
+        OverviewCsv.Write(report, overview, true);
         var included = File.ReadAllText(report);
-        Assert.Contains(";Arbeitsblock-Notizen;Alte Tagesnotiz", included);
-        Assert.Contains(";\"08:00–09:00: Erster Block; \"\"Fokus\"\"\nZweite Zeile\n10:00 (läuft): Entwurf\";\"'=1+1; frühere Tagesnotiz\"", included);
+        Assert.Contains(";Notiz;Alte Tagesnotiz", included);
+        Assert.Contains("2026-11-30;08:00:00;09:00:00;1,00;\"Erster Block; \"\"Fokus\"\"\nZweite Zeile\";\"'=1+1; frühere Tagesnotiz\"", included);
+        Assert.Contains("2026-11-30;10:00:00;Läuft;6,75;\"Entwurf\";\"\"", included);
+        Assert.Contains("2026-11-29;;;;\"\";\"Tag ohne Arbeitsblock\"", included);
         Assert.Null(store.OpenSession()!.End);
     }
 
     [Fact]
-    public void CsvListsAnOvernightNoteOnceOnTheStartDay()
+    public void RunningTimerShowsCompletedMinutesAndStoppedTimerRoundsAtThirtySeconds()
     {
-        var report = Path.Combine(_folder, "overnight.csv");
-        var next = Day.AddDays(1);
-        var end = At(1).AddDays(1);
-        var session = new WorkSession(1, At(23), end, "Nachtschicht");
-        CsvReport.Write(report, Day, next, true, _utc, [session], new Dictionary<DateOnly, string>(), end, null);
-
-        var lines = File.ReadAllLines(report);
-        Assert.Contains("23:00–01.12.2026 01:00: Nachtschicht", lines[1]);
-        Assert.DoesNotContain("Nachtschicht", lines[2]);
+        Assert.Equal("00:12", WorkCalendar.Live(TimeSpan.FromSeconds(12 * 60 + 59)));
+        Assert.Equal("00:12", WorkCalendar.HoursMinutes(TimeSpan.FromSeconds(12 * 60 + 29)));
+        Assert.Equal("00:13", WorkCalendar.HoursMinutes(TimeSpan.FromSeconds(12 * 60 + 30)));
+        Assert.Equal("25:01", WorkCalendar.Live(TimeSpan.FromMinutes(1501)));
     }
 
     [Fact]
@@ -227,21 +222,14 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void ExportHistoryAndFirstRecordedDaySurviveReopeningTheDatabase()
+    public void FirstRecordedDayAlsoAccountsForOlderDailyNotes()
     {
         var store = Open();
-        Assert.Empty(store.ReportExports());
         Assert.Null(store.FirstRecordedDay(_utc));
         store.Save(null, At(8), At(9));
         AddLegacyNote(Day.AddDays(-2), "Früherer Eintrag");
-        var first = new ReportExport(new ReportPeriod(Day.AddDays(-2), Day.AddDays(-1)), At(10), Day);
-        var latest = new ReportExport(new ReportPeriod(Day, Day), At(10), Day);
-        store.RecordReport(first);
-        store.RecordReport(latest);
 
-        var reopened = Open();
-        Assert.Equal(Day.AddDays(-2), reopened.FirstRecordedDay(_utc));
-        Assert.Equal(new[] { latest, first }, reopened.ReportExports());
+        Assert.Equal(Day.AddDays(-2), Open().FirstRecordedDay(_utc));
     }
 
     [Theory]
@@ -264,7 +252,6 @@ public sealed class TrackingTests : IDisposable
         store.Save(null, At(8), At(9), "Notiz zum Arbeitsblock");
         AddLegacyNote(Day, "Frühere Tagesnotiz");
         store.SetDarkMode(true);
-        store.RecordReport(new ReportExport(new ReportPeriod(Day, Day), At(10), Day));
         File.WriteAllText(export, "CSV-Export");
         File.WriteAllText(backup, "Sicherung");
 
@@ -279,7 +266,6 @@ public sealed class TrackingTests : IDisposable
         var empty = Open();
         Assert.Empty(empty.Sessions(At(0), At(0).AddDays(1)));
         Assert.Empty(empty.LegacyNotes(Day, Day));
-        Assert.Empty(empty.ReportExports());
         Assert.False(empty.DarkModeEnabled());
     }
 

@@ -54,14 +54,6 @@ public sealed class TimeStore : IDisposable
             CREATE INDEX IF NOT EXISTS sessions_start ON sessions (start_utc);
             CREATE TABLE IF NOT EXISTS daily_notes (day TEXT PRIMARY KEY, note TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS report_exports (
-                id INTEGER PRIMARY KEY,
-                from_day TEXT NOT NULL,
-                through_day TEXT NOT NULL,
-                created_utc INTEGER NOT NULL,
-                snapshot_day TEXT NOT NULL,
-                CHECK (from_day <= through_day AND through_day <= snapshot_day)
-            );
             """);
         command.ExecuteNonQuery();
 
@@ -270,31 +262,6 @@ public sealed class TimeStore : IDisposable
         DateOnly? sessionDay = reader.IsDBNull(0) ? null : calendar.DayOf(DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(0)));
         DateOnly? noteDay = reader.IsDBNull(1) ? null : ParseDay(reader.GetString(1));
         return noteDay is { } note && (sessionDay is null || note < sessionDay.Value) ? noteDay : sessionDay;
-    }
-
-    public IReadOnlyList<ReportExport> ReportExports()
-    {
-        using var db = Connect();
-        using var command = Command(db, null, "SELECT from_day, through_day, created_utc, snapshot_day FROM report_exports ORDER BY id DESC");
-        using var reader = command.ExecuteReader();
-        var exports = new List<ReportExport>();
-        while (reader.Read())
-        {
-            var period = new ReportPeriod(ParseDay(reader.GetString(0)), ParseDay(reader.GetString(1)));
-            exports.Add(new ReportExport(period, DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(2)), ParseDay(reader.GetString(3))));
-        }
-        return exports;
-    }
-
-    public void RecordReport(ReportExport export)
-    {
-        using var db = Connect();
-        using var command = Command(db, null, """
-            INSERT INTO report_exports (from_day, through_day, created_utc, snapshot_day)
-            VALUES ($from, $through, $created, $snapshot)
-            """, ("$from", DayKey(export.Period.From)), ("$through", DayKey(export.Period.Through)),
-            ("$created", export.CreatedAt.ToUnixTimeSeconds()), ("$snapshot", DayKey(export.SnapshotDay)));
-        command.ExecuteNonQuery();
     }
 
     private static DateOnly ParseDay(string day) => DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture);

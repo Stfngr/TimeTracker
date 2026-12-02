@@ -5,6 +5,7 @@
         Title="TimeTracker – Arbeitszeit" Width="770" Height="780" MinWidth="640" MinHeight="610"
         WindowStartupLocation="CenterScreen" Language="de-DE" Icon="Assets/Clock.ico">
     <Grid Margin="20">
+      <Grid x:Name="TrackingView">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -14,7 +15,7 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="ReportButton" Content="Report exportieren…" Click="Export_Click" Margin="0,0,8,0" />
+                <Button x:Name="ReportButton" Content="Arbeitszeitübersicht" Click="OpenOverview_Click" Margin="0,0,8,0" />
                 <Button x:Name="SettingsButton" Content="Einstellungen…" Click="Settings_Click" />
             </StackPanel>
             <TextBlock x:Name="WindowHeading" Text="Arbeitszeit" FontSize="27" FontWeight="SemiBold" HorizontalAlignment="Left" />
@@ -147,7 +148,9 @@
             <TextBlock x:Name="PreviewHint" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{DynamicResource Muted}"
                        Text="Vorschau: Änderungen bleiben nur bis zum Schließen in dieser Vorschau." />
         </DockPanel>
-        <local:TourCallout Grid.RowSpan="5" x:Name="TourOverlay" Panel.ZIndex="1" Visibility="Collapsed"
-                           BackRequested="TourBack_Click" NextRequested="TourNext_Click" SkipRequested="TourDone_Click" />
+      </Grid>
+      <local:OverviewView x:Name="OverviewPane" Visibility="Collapsed" BackRequested="CloseOverview" />
+      <local:TourCallout x:Name="TourOverlay" Panel.ZIndex="1" Visibility="Collapsed"
+                         BackRequested="TourBack_Click" NextRequested="TourNext_Click" SkipRequested="TourDone_Click" />
     </Grid>
 </Window>

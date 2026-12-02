@@ -9,7 +9,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
-using Microsoft.Win32;
 using TimeTracker.Core;
 
 namespace TimeTracker;
@@ -46,6 +45,7 @@ public partial class MainWindow : Window
         _dailyTarget = _store.GetDailyWorkTarget();
         var running = _store.OpenSession();
         InitializeComponent();
+        OverviewPane.Initialize(_store, _calendar, _preview, Guard);
         VersionLabel.Text = $"Version {CurrentVersion}";
         if (_preview)
         {
@@ -412,47 +412,19 @@ public partial class MainWindow : Window
         NoteStatus.ToolTip = null;
     }
 
-    private void Export_Click(object sender, RoutedEventArgs e) => Guard(() =>
+    private void OpenOverview_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        var today = _calendar.DayOf(DateTimeOffset.UtcNow);
-        var history = _store.ReportExports();
-        var outstanding = ReportPeriod.Outstanding(_store.FirstRecordedDay(_calendar) ?? today, today, history);
-        var lastReport = history.FirstOrDefault() is { } last
-            ? $"Letzter Report: {_calendar.Local(last.CreatedAt):dd.MM.yyyy HH:mm}\nBerichtszeitraum: {last.Period.From:dd.MM.yyyy} bis {last.Period.Through:dd.MM.yyyy}"
-            : "Noch kein Report in der Exporthistorie.";
-        var options = new OptionsDialog(_selectedDay > today ? today : _selectedDay, today, outstanding, lastReport) { Owner = this };
-        if (options.ShowDialog() != true || options.Period is not { } period)
-            return;
-        if (_preview)
-        {
-            MessageBox.Show(this, "In der Vorschau wird keine CSV-Datei geschrieben.", Title);
-            return;
-        }
-        var file = new SaveFileDialog
-        {
-            Title = "CSV-Report speichern", Filter = "CSV-Datei (*.csv)|*.csv", DefaultExt = ".csv",
-            FileName = $"Arbeitszeit_{period.From:yyyy-MM-dd}_{period.Through:yyyy-MM-dd}.csv"
-        };
-        if (file.ShowDialog(this) != true)
-            return;
-        if (options.IncludeNotes)
-            RetryUnsavedNoteDraft();
-        var now = DateTimeOffset.UtcNow;
-        var sessions = _store.Sessions(_calendar.StartOf(period.From), _calendar.StartOf(period.Through.AddDays(1)));
-        var legacyNotes = options.IncludeNotes ? _store.LegacyNotes(period.From, period.Through) : new Dictionary<DateOnly, string>();
-        CsvReport.Write(file.FileName, period.From, period.Through, options.IncludeNotes, _calendar, sessions, legacyNotes, now, _running?.Id);
-        try
-        {
-            _store.RecordReport(new ReportExport(period, now, _calendar.DayOf(now)));
-        }
-        catch (SqliteException ex)
-        {
-            MessageBox.Show(this, $"Die CSV-Datei wurde gespeichert, konnte aber nicht in die Exporthistorie übernommen werden.\n\n{ex.Message}",
-                "Report exportieren", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        MessageBox.Show(this, "Der CSV-Report wurde gespeichert.", "Report exportieren", MessageBoxButton.OK, MessageBoxImage.Information);
+        RetryUnsavedNoteDraft();
+        OverviewPane.Open();
+        TrackingView.Visibility = Visibility.Collapsed;
     });
+
+    private void CloseOverview(object? sender, EventArgs e)
+    {
+        OverviewPane.Visibility = Visibility.Collapsed;
+        TrackingView.Visibility = Visibility.Visible;
+        ReportButton.Focus();
+    }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
