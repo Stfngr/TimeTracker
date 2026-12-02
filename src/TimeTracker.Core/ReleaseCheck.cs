@@ -10,25 +10,34 @@ public sealed class ReleaseCheck(TimeStore store, HttpClient http, TimeProvider 
     private static readonly TimeSpan Interval = TimeSpan.FromHours(12);
     private ReleaseCheckState? _state;
 
-    // The caller serializes polling. Cache failed attempts too, so restarting cannot trigger extra requests.
-    public async Task<Version?> PollAsync(bool networkAvailable, CancellationToken cancellationToken)
+    public Task<ReleaseCheckResult> PollAsync(bool networkAvailable, CancellationToken cancellationToken) =>
+        CheckAsync(networkAvailable, manual: false, cancellationToken);
+
+    public Task<ReleaseCheckResult> CheckNowAsync(bool networkAvailable, CancellationToken cancellationToken) =>
+        CheckAsync(networkAvailable, manual: true, cancellationToken);
+
+    // The caller serializes checks. Count every request toward the automatic interval, even if it fails.
+    private async Task<ReleaseCheckResult> CheckAsync(bool networkAvailable, bool manual, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var state = _state ??= store.ReadReleaseCheck();
+        if (!networkAvailable)
+            return new(ReleaseCheckStatus.Offline, state.LatestVersion);
+
         var now = clock.GetUtcNow();
-        if (!networkAvailable || (state.LastAttempt is { } last && now - last < Interval))
-            return state.LatestVersion;
+        if (!manual && state.LastAttempt is { } last && now - last < Interval)
+            return new(ReleaseCheckStatus.Cached, state.LatestVersion);
 
         store.WriteReleaseAttempt(now);
         _state = state with { LastAttempt = now };
         var latest = await FetchLatestAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (latest is null)
-            return state.LatestVersion;
+            return new(ReleaseCheckStatus.Unavailable, state.LatestVersion);
 
         store.WriteLatestReleaseVersion(latest);
         _state = _state with { LatestVersion = latest };
-        return latest;
+        return new(ReleaseCheckStatus.Checked, latest);
     }
 
     private async Task<Version?> FetchLatestAsync(CancellationToken cancellationToken)
@@ -63,5 +72,9 @@ public sealed class ReleaseCheck(TimeStore store, HttpClient http, TimeProvider 
         }
     }
 }
+
+public enum ReleaseCheckStatus { Cached, Offline, Unavailable, Checked }
+
+public sealed record ReleaseCheckResult(ReleaseCheckStatus Status, Version? LatestVersion);
 
 internal sealed record ReleaseCheckState(DateTimeOffset? LastAttempt, Version? LatestVersion);

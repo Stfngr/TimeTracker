@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -15,7 +16,7 @@ namespace TimeTracker;
 
 public partial class MainWindow : Window
 {
-    private static readonly Version CurrentVersion = Version.Parse(typeof(App).Assembly.GetName().Version!.ToString(3));
+    internal static readonly Version CurrentVersion = Version.Parse(typeof(App).Assembly.GetName().Version!.ToString(3));
     private readonly TimeStore _store;
     private readonly WorkCalendar _calendar;
     private readonly DispatcherTimer _timer;
@@ -73,18 +74,9 @@ public partial class MainWindow : Window
         UpdateNotice.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void UpdateLink_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(ReleaseCheck.ReleasesPage) { UseShellExecute = true });
-        }
-        catch (Win32Exception ex)
-        {
-            MessageBox.Show(this, $"Der Browser konnte nicht geöffnet werden.\n\n{ex.Message}", "TimeTracker",
-                MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
+    internal Func<Task<ReleaseCheckResult>>? CheckForUpdates { get; set; }
+
+    private void UpdateLink_Click(object sender, RoutedEventArgs e) => UpdateNotifications.OpenReleasePage(this);
 
     public void ShowFromTray()
     {
@@ -449,7 +441,7 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) => Guard(() =>
     {
         var theme = _store.GetTheme();
-        var dialog = new OptionsDialog(!_preview && WindowsStartup.Enabled, theme, _dailyTarget, _running is not null, _preview) { Owner = this };
+        var dialog = new OptionsDialog(!_preview && WindowsStartup.Enabled, theme, _dailyTarget, _running is not null, _preview, CheckForUpdates) { Owner = this };
         if (dialog.ShowDialog() != true || _quitting)
             return;
 

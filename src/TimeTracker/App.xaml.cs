@@ -57,6 +57,7 @@ public partial class App : Application
             if (!e.Args.Contains("--tray"))
                 window.ShowFromTray();
             _updates = new UpdateNotifications(_store, window);
+            window.CheckForUpdates = _updates.CheckNowAsync;
         }
         catch (Exception ex)
         {

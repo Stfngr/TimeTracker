@@ -1,9 +1,11 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
 using TimeTracker.Core;
@@ -21,7 +23,7 @@ internal sealed class UpdateNotifications : IDisposable
     private readonly DispatcherTimer _timer;
     private readonly ReleaseCheck _check;
     private readonly MainWindow _window;
-    private bool _checking;
+    private Task<ReleaseCheckResult>? _pending;
 
     public UpdateNotifications(TimeStore store, MainWindow window)
     {
@@ -30,32 +32,46 @@ internal sealed class UpdateNotifications : IDisposable
         _timer = new DispatcherTimer(DispatcherPriority.Background, window.Dispatcher) { Interval = TimeSpan.FromMinutes(1) };
         _timer.Tick += Tick;
         _timer.Start();
-        _ = PollAsync();
+        _ = StartCheck(manual: false);
     }
 
-    private void Tick(object? sender, EventArgs e) => _ = PollAsync();
+    private void Tick(object? sender, EventArgs e) => _ = StartCheck(manual: false);
 
-    private async Task PollAsync()
+    public Task<ReleaseCheckResult> CheckNowAsync() => StartCheck(manual: true);
+
+    // Both callers run on the dispatcher. A manual click can join an already running automatic request.
+    private Task<ReleaseCheckResult> StartCheck(bool manual) =>
+        _pending is { IsCompleted: false } pending ? pending : (_pending = RunCheckAsync(manual));
+
+    private async Task<ReleaseCheckResult> RunCheckAsync(bool manual)
     {
-        if (_checking)
-            return;
-
-        _checking = true;
         var cancellation = _lifetime.Token;
         try
         {
-            var latest = await _check.PollAsync(NetworkInterface.GetIsNetworkAvailable(), cancellation);
+            var online = NetworkInterface.GetIsNetworkAvailable();
+            var result = await (manual ? _check.CheckNowAsync(online, cancellation) : _check.PollAsync(online, cancellation));
             if (!cancellation.IsCancellationRequested)
-                _window.ShowUpdate(latest);
+                _window.ShowUpdate(result.LatestVersion);
+            return result;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception ex) when (ex is SqliteException or NetworkInformationException)
         {
             Trace.TraceWarning($"TimeTracker konnte nicht nach Updates suchen: {ex.Message}");
         }
-        finally
+        return new(ReleaseCheckStatus.Unavailable, null);
+    }
+
+    internal static void OpenReleasePage(Window owner)
+    {
+        try
         {
-            _checking = false;
+            Process.Start(new ProcessStartInfo(ReleaseCheck.ReleasesPage) { UseShellExecute = true });
+        }
+        catch (Win32Exception ex)
+        {
+            MessageBox.Show(owner, $"Der Browser konnte nicht geöffnet werden.\n\n{ex.Message}", "TimeTracker",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

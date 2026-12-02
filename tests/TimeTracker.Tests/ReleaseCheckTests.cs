@@ -17,16 +17,16 @@ public sealed class ReleaseCheckTests
         using var http = new HttpClient(endpoint);
         var clock = new Clock(Now);
         var first = new ReleaseCheck(store, http, clock);
-        Assert.Equal(Latest, await first.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, Latest), await first.PollAsync(true, CancellationToken.None));
         Assert.Equal(1, endpoint.Calls);
 
         var restarted = new ReleaseCheck(store, http, clock);
         clock.Now = Now.AddHours(12).AddTicks(-1);
-        Assert.Equal(Latest, await restarted.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Cached, Latest), await restarted.PollAsync(true, CancellationToken.None));
         Assert.Equal(1, endpoint.Calls);
         clock.Now = Now.AddHours(12);
         endpoint.Body = """{"tag_name":"v1.10.0"}""";
-        Assert.Equal(new Version(1, 10, 0), await restarted.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, new Version(1, 10, 0)), await restarted.PollAsync(true, CancellationToken.None));
         Assert.Equal(2, endpoint.Calls);
     }
 
@@ -39,13 +39,13 @@ public sealed class ReleaseCheckTests
         var clock = new Clock(Now);
         var check = new ReleaseCheck(store, http, clock);
 
-        Assert.Null(await check.PollAsync(false, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Offline, null), await check.PollAsync(false, CancellationToken.None));
         Assert.Equal(0, endpoint.Calls);
-        Assert.Equal(Latest, await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, Latest), await check.PollAsync(true, CancellationToken.None));
         clock.Now = Now.AddDays(1);
-        Assert.Equal(Latest, await new ReleaseCheck(store, http, clock).PollAsync(false, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Offline, Latest), await new ReleaseCheck(store, http, clock).PollAsync(false, CancellationToken.None));
         Assert.Equal(1, endpoint.Calls);
-        Assert.Equal(Latest, await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, Latest), await check.PollAsync(true, CancellationToken.None));
         Assert.Equal(2, endpoint.Calls);
     }
 
@@ -57,19 +57,65 @@ public sealed class ReleaseCheckTests
         using var http = new HttpClient(endpoint);
         var clock = new Clock(Now);
         var check = new ReleaseCheck(store, http, clock);
-        Assert.Equal(Latest, await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, Latest), await check.PollAsync(true, CancellationToken.None));
 
         clock.Now = Now.AddHours(12);
         endpoint.Fail = true;
-        Assert.Equal(Latest, await check.PollAsync(true, CancellationToken.None));
-        Assert.Equal(Latest, await new ReleaseCheck(store, http, clock).PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Unavailable, Latest), await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Cached, Latest), await new ReleaseCheck(store, http, clock).PollAsync(true, CancellationToken.None));
         Assert.Equal(2, endpoint.Calls);
 
         clock.Now = Now.AddHours(24);
         endpoint.Fail = false;
         endpoint.Status = HttpStatusCode.TooManyRequests;
-        Assert.Equal(Latest, await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Unavailable, Latest), await check.PollAsync(true, CancellationToken.None));
         Assert.Equal(3, endpoint.Calls);
+    }
+
+    [Fact]
+    public async Task ManualCheckBypassesTheCacheAndRestartsTheAutomaticInterval()
+    {
+        using var store = TimeStore.CreateInMemory();
+        using var endpoint = new Endpoint();
+        using var http = new HttpClient(endpoint);
+        var clock = new Clock(Now);
+        var check = new ReleaseCheck(store, http, clock);
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, Latest), await check.PollAsync(true, CancellationToken.None));
+
+        clock.Now = Now.AddHours(1);
+        endpoint.Body = """{"tag_name":"v1.6.1"}""";
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Cached, Latest), await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(1, endpoint.Calls);
+        var newVersion = new Version(1, 6, 1);
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, newVersion), await check.CheckNowAsync(true, CancellationToken.None));
+        Assert.Equal(2, endpoint.Calls);
+
+        var restarted = new ReleaseCheck(store, http, clock);
+        clock.Now = Now.AddHours(12);
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Cached, newVersion), await restarted.PollAsync(true, CancellationToken.None));
+        Assert.Equal(2, endpoint.Calls);
+        clock.Now = Now.AddHours(13);
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, newVersion), await restarted.PollAsync(true, CancellationToken.None));
+        Assert.Equal(3, endpoint.Calls);
+    }
+
+    [Fact]
+    public async Task ManualCheckReportsOfflineOrFailureWithoutDiscardingCachedVersion()
+    {
+        using var store = TimeStore.CreateInMemory();
+        using var endpoint = new Endpoint();
+        using var http = new HttpClient(endpoint);
+        var clock = new Clock(Now);
+        var check = new ReleaseCheck(store, http, clock);
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Checked, Latest), await check.PollAsync(true, CancellationToken.None));
+
+        clock.Now = Now.AddHours(12);
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Offline, Latest), await check.CheckNowAsync(false, CancellationToken.None));
+        Assert.Equal(1, endpoint.Calls);
+        endpoint.Status = HttpStatusCode.ServiceUnavailable;
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Unavailable, Latest), await check.CheckNowAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Cached, Latest), await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(2, endpoint.Calls);
     }
 
     [Theory]
@@ -87,7 +133,7 @@ public sealed class ReleaseCheckTests
         using var endpoint = new Endpoint { Body = body };
         using var http = new HttpClient(endpoint);
         var check = new ReleaseCheck(store, http, new Clock(Now));
-        Assert.Null(await check.PollAsync(true, CancellationToken.None));
+        Assert.Equal(new ReleaseCheckResult(ReleaseCheckStatus.Unavailable, null), await check.CheckNowAsync(true, CancellationToken.None));
         Assert.Equal(1, endpoint.Calls);
     }
 
